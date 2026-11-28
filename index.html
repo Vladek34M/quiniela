@@ -406,7 +406,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.6.0';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -432,6 +432,17 @@ function mostVoted(values, order) {   // misma regla que el servidor: empates ju
   values.forEach(v => { if (v in counts) counts[v]++; });
   const max = Math.max(...order.map(v => counts[v]));
   return { winner: order.filter(v => counts[v] === max).join(''), counts };
+}
+// Pleno más votado contando el RESULTADO COMPLETO ("1-0", "2-1"…), no cada equipo por separado:
+// así no se mezclan votos distintos y los empates se ven tal cual.
+function plenoAgg(entries) {
+  const c = {};
+  entries.forEach(e => { if (!e.plenoHome || !e.plenoAway) return; const k = e.plenoHome + '-' + e.plenoAway; (c[k] = c[k] || []).push(e.name); });
+  const ord = k => k.split('-').map(x => GOALS.indexOf(x));
+  const lista = Object.keys(c).map(k => ({ res: k, names: c[k] }))
+    .sort((a, b) => b.names.length - a.names.length || ord(a.res)[0] - ord(b.res)[0] || ord(a.res)[1] - ord(b.res)[1]);
+  const max = lista.length ? lista[0].names.length : 0;
+  return { lista, top: lista.filter(x => x.names.length === max), max };
 }
 function relTime(ts) {
   const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
@@ -987,7 +998,7 @@ function afterHTML(j) {
   return `
     <div class="card">
       <div class="card-head"><h2>La peña</h2><span class="mono muted" style="font-size:12px">${j.entries.length} voto${j.entries.length === 1 ? '' : 's'}</span></div>
-      <p class="hint">La columna <b>Peña</b> es lo más votado (empates juntos, p. ej. "1X"), con el recuento 1-X-2 debajo.</p>
+      <p class="hint">La columna <b>Peña</b> es lo más votado (empates juntos, p. ej. "1X"), con el recuento 1-X-2 debajo. En el pleno cuenta el resultado completo.</p>
       ${penaGrid(j, false)}
       ${j.entries.length ? `<div class="btn-row"><button class="btn ghost small ${S.showMv ? 'on' : ''}" data-act="toggleMv">📋 Lo más votado en texto</button><button class="btn ghost small" data-act="csv">⬇ CSV</button></div>${S.showMv ? mvPanelHTML(j) : ''}` : ''}
     </div>
@@ -1002,9 +1013,11 @@ function masVotadoTexto(j) {
     const mv = mostVoted(entries.map(e => e.picks && e.picks[m.num]).filter(Boolean), SIGNOS);
     L.push(`${m.num}. ${m.home} - ${m.away}: *${mv.winner}* (${mv.counts['1']}-${mv.counts.X}-${mv.counts['2']})`);
   });
-  const g = w => w.length > 1 ? w.split('').join('/') : w;
-  const hh = mostVoted(entries.map(e => e.plenoHome).filter(Boolean), GOALS), aa = mostVoted(entries.map(e => e.plenoAway).filter(Boolean), GOALS);
-  L.push(`15. ${j.pleno.home} - ${j.pleno.away}: *${g(hh.winner)}-${g(aa.winner)}*`);
+  const pl = plenoAgg(entries);
+  if (pl.lista.length) {
+    L.push(`15. ${j.pleno.home} - ${j.pleno.away}: *${pl.top.map(x => x.res).join(' / ')}*${pl.top.length > 1 ? ` (empate, ${pl.max} cada uno)` : ` (${pl.max})`}`);
+    L.push(`_Pleno: ${pl.lista.map(x => `${x.res} ×${x.names.length}`).join(', ')}_`);
+  }
   const sug = opinionSugerencia(opinionAgg(j));
   if (sug.dobles.length || sug.triple) {
     L.push('');
@@ -1086,16 +1099,23 @@ function penaGrid(j, withResults) {
   let p2;
   if (withResults) p2 = pd ? `${esc(j.resultado.plenoHome)}-${esc(j.resultado.plenoAway)}` : '<span class="muted">·</span>';
   else {
-    const hh = mostVoted(entries.map(e => e.plenoHome).filter(Boolean), GOALS), aa = mostVoted(entries.map(e => e.plenoAway).filter(Boolean), GOALS);
-    const g = w => w.length > 1 ? w.split('').join('/') : w;
-    p2 = `${esc(g(hh.winner))}-${esc(g(aa.winner))}`;
+    const pl = plenoAgg(entries);
+    if (!pl.lista.length) p2 = '<span class="muted">·</span>';
+    else if (pl.top.length === 1) p2 = `${esc(pl.top[0].res)}<small>×${pl.max}</small>`;
+    else if (pl.top.length === 2) p2 = `${esc(pl.top[0].res)}/${esc(pl.top[1].res)}<small>×${pl.max} c/u</small>`;
+    else p2 = `Empate<small>${pl.top.length} con ×${pl.max}</small>`;
   }
   h += `<tr class="prow"><td class="c-lbl"><span class="t"><b>15</b>${esc(shortTeam(j.pleno.home))}</span><span class="t a">${esc(shortTeam(j.pleno.away))}</span></td><td class="c-2">${p2}</td>`;
   entries.forEach(e => {
     const ok = withResults && pd ? (e.plenoHome === j.resultado.plenoHome && e.plenoAway === j.resultado.plenoAway ? 'ok' : 'fail') : '';
     h += `<td class="${ok} ${e.name === S.me ? 'me' : ''}">${esc(e.plenoHome || '-')}-${esc(e.plenoAway || '-')}</td>`;
   });
-  return h + '</tr></tbody></table></div>';
+  h += '</tr></tbody></table></div>';
+  if (!withResults) {
+    const pl = plenoAgg(entries);
+    if (pl.lista.length) h += `<p class="hint" style="margin:8px 0 0"><b>Pleno, por resultado completo:</b> ${pl.lista.map(x => `<b>${esc(x.res)}</b> ×${x.names.length} (${esc(x.names.join(', '))})`).join(' · ')}</p>`;
+  }
+  return h;
 }
 function opinionState(j) {
   if (S.op.jid !== j.id || (!S.op.dirty && !S.op.sending)) {
@@ -1635,13 +1655,15 @@ function combFill() {
   const st = S.admin.comb, j = J(st.jid);
   if (!j.entries.length) { setMsg('comb', 'Nadie ha votado esta jornada: no hay nada que rellenar.', 'error'); return; }
   j.matches.forEach(m => { st.marcados[m.num] = mostVoted(j.entries.map(e => e.picks && e.picks[m.num]).filter(Boolean), SIGNOS).winner.split(''); });
-  const h = mostVoted(j.entries.map(e => e.plenoHome).filter(Boolean), GOALS).winner, a = mostVoted(j.entries.map(e => e.plenoAway).filter(Boolean), GOALS).winner;
-  if (h.length === 1) st.ph = h; if (a.length === 1) st.pa = a;
+  const pl = plenoAgg(j.entries);
+  let notaPleno = '';
+  if (pl.top.length === 1) { const [h, a] = pl.top[0].res.split('-'); st.ph = h; st.pa = a; }
+  else if (pl.top.length > 1) notaPleno = ` Pleno empatado (${pl.top.map(x => x.res).join(', ')}, ${pl.max} votos cada uno): márcalo tú.`;
   const sug = opinionSugerencia(opinionAgg(j)), extra = [];
   sug.dobles.forEach(d => { st.marcados[d.num] = d.top[0].split(''); extra.push(`doble ${d.num} (${d.top[0]}${d.top.length > 1 ? `; empatado con ${d.top.slice(1).join(', ')}` : ''})`); });
   if (sug.triple) { st.marcados[sug.triple.num] = SIGNOS.slice(); extra.push(`triple ${sug.triple.num}`); }
   combChanged();
-  setMsg('comb', 'Rellenado con lo más votado (los empates salen como dobles)' + (extra.length ? ` y con lo más propuesto: ${extra.join(', ')}` : '. Nadie ha coincidido aún en dobles/triple: márcalos tú') + '. Revísalo antes de guardar.', 'success');
+  setMsg('comb', 'Rellenado con lo más votado (los empates salen como dobles)' + (extra.length ? ` y con lo más propuesto: ${extra.join(', ')}` : '. Nadie ha coincidido aún en dobles/triple: márcalos tú') + '.' + notaPleno + ' Revísalo antes de guardar.', 'success');
 }
 /* --- Nueva jornada --- */
 function admNuevaHTML() {
