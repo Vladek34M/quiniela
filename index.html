@@ -251,6 +251,26 @@
   .live-row.in .lt small::before{content:'● ';animation:pulse 1.2s ease-in-out infinite;}
   .live-sum{font-family:var(--font-mono);font-size:12.5px;margin:2px 0 8px;display:flex;gap:12px;flex-wrap:wrap;}
   .live-sum .vivo{color:var(--maroon);}
+  /* Boleto real + directo en una sola tarjeta */
+  .brow{grid-template-columns:26px minmax(0,1fr) auto auto;}
+  .brow .teams small{font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brow .bsc{font-family:var(--font-mono);font-weight:700;font-size:14px;white-space:nowrap;min-width:30px;text-align:right;}
+  .brow .bub.ro{position:relative;}
+  .brow .bub.sale{outline:2.5px solid var(--ink-soft);outline-offset:2px;}
+  .brow.hit .bub.sale{outline-color:var(--green-ok);} .brow.miss .bub.sale{outline-color:var(--maroon);}
+  .brow.vivo .bub.sale{outline-style:dashed;}
+  .brow.vivo.hit{background:rgba(61,107,74,.05);box-shadow:inset 3px 0 0 rgba(61,107,74,.45);}
+  .brow.vivo.miss{background:rgba(122,46,46,.04);box-shadow:inset 3px 0 0 rgba(122,46,46,.4);}
+  .brow.vivo .teams small, .brow.vivo .bsc{color:var(--maroon);font-weight:700;}
+  .brow.vivo .teams small::before{content:'● ';animation:pulse 1.2s ease-in-out infinite;}
+  .brow.falta .teams span{color:var(--ink-soft);}
+  .brow.falta .mnum{background:transparent;color:var(--ink-soft);box-shadow:inset 0 0 0 1.5px rgba(43,38,32,.35);}
+  .brow.falta .mnum.gold{color:var(--brass-deep);box-shadow:inset 0 0 0 1.5px var(--brass);}
+  .brow.prow{border-top:2px solid var(--brass);margin-top:6px;}
+  .brow .sell{font-family:var(--font-mono);font-size:12px;text-align:center;line-height:1.25;min-width:86px;}
+  .brow .sell b{display:inline-block;background:var(--ink);color:var(--cream);padding:2px 7px;border-radius:3px;font-size:13px;margin-top:2px;}
+  .brow.hit .sell b{background:var(--green-ok);} .brow.miss .sell b{background:var(--maroon);}
+  .brow.vivo .sell b{background:transparent;color:var(--ink);border:1.5px dashed var(--ink);}
   .espn-box{border:1.5px dashed var(--ink);padding:10px 12px;border-radius:2px;margin:10px 0;background:rgba(255,255,255,.35);}
   .espn-ul{margin:2px 0 6px;padding-left:18px;font-family:var(--font-mono);font-size:12px;line-height:1.55;}
   .check{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:12.5px;cursor:pointer;}
@@ -340,6 +360,8 @@
     .cons-row{grid-template-columns:44px 24px minmax(0,1fr) auto;gap:7px;padding:8px;}
     .per{grid-template-columns:58px minmax(0,1fr);}
     .live-row{grid-template-columns:22px minmax(0,1fr) auto 38px;gap:6px;}
+    .brow{grid-template-columns:24px minmax(0,1fr) auto auto;gap:6px;}
+    .brow .bubs{gap:4px;}
     .btn{font-size:18px;padding:14px 18px;}
     .btn.ghost{font-size:13px;padding:11px 14px;}
     .btn.small{font-size:12px;padding:7px 10px;}
@@ -412,7 +434,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.7.1';
+const APP_VERSION = '2.8.0';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -1319,8 +1341,7 @@ function renderJornada() {
       <button class="arrow" data-act="jstep" data-d="1" ${idx >= list.length - 1 ? 'disabled' : ''} aria-label="Jornada siguiente">›</button>
       <div class="jsel-meta">${stateFor(j)}${j.activa ? ' <span class="pill">Activa</span>' : ''}${j.fechas ? `<span>${esc(fmtFechas(j.fechas))}</span>` : ''}</div>
     </div></div>
-    ${liveAplica(j) ? `<div class="card" id="liveCard">${liveCardHTML(j)}</div>` : ''}
-    <div class="card">${boletoRealHTML(j)}</div>
+    <div class="card" id="liveCard">${tarjetaBoletoHTML(j)}</div>
     <div class="card">${aciertosHTML(j)}
       <h3>Boletos de la peña</h3>${canSeePena(j)
       ? `<p class="hint">Verde = acertado, rojo = fallado. 🥇 = quien más lleva.</p>${penaGrid(j, true)}`
@@ -1344,7 +1365,7 @@ function loadLive(j, forzar) {
   espnParaJornada(j, { recientes: true, fresco: !!forzar, parcial }).then(r => { L.filas = r.filas; L.at = Date.now(); L.error = null; }, e => { L.error = e.message || 'error'; })
     .then(() => { L.cargando = false; updateLiveCard(j); const jj = J(j.id); if (jj) autoGuardar(jj); });
 }
-function updateLiveCard(j) { const el = $('#liveCard'); if (el && S.tab === 'jornada' && S.jview === j.id) el.innerHTML = liveCardHTML(j); }
+function updateLiveCard(j) { const el = $('#liveCard'); if (el && S.tab === 'jornada' && S.jview === j.id) el.innerHTML = tarjetaBoletoHTML(j); }
 const conProrroga = f => /AET|PEN|EXTRA|SHOOT/i.test(f.detalle || '');
 function aportables(j, filas) {   // terminados en ESPN (sin prórroga) y aún sin resultado guardado
   const picks = {}; let ph = null, pa = null, n = 0;
@@ -1400,6 +1421,76 @@ function liveCardHTML(j) {
   h += `<div class="live-sum"><span>✓ <b>${cuenta.hechos}</b> jugado${cuenta.hechos === 1 ? '' : 's'}</span>${cuenta.vivos ? `<span class="vivo">● <b>${cuenta.vivos}</b> en juego</span>` : ''}<span class="muted"><b>${cuenta.faltan}</b> por jugar</span></div>`
     + `<p class="hint" style="margin:0 0 6px">Negro = terminado · borde = en juego (provisional) · en gris, los que faltan.</p><div class="live-list">${filasHTML}</div>`;
   if (L.errorGuardar) h += `<p class="hint" style="margin:8px 0 0">No se han podido guardar los terminados (${esc(L.errorGuardar)}); se reintentará solo.</p>`;
+  return h;
+}
+/* ----- Boleto real y directo juntos ----- */
+// Cómo está cada partido, juntando lo guardado (oficial) con lo que dice ESPN.
+// tipo: 'fin' (terminado), 'vivo' (en juego), 'falta' (por jugar, aplazado, sin datos), 'admin' (prórroga: lo marca el admin)
+function estadoPartido(j, num, f) {
+  const esPleno = num === '15';
+  const oficial = esPleno ? (j.resultado.plenoHome && j.resultado.plenoAway ? j.resultado.plenoHome + '-' + j.resultado.plenoAway : '') : (j.resultado.picks[num] || '');
+  const nj = !!(f && f.encontrado && noJugado(f));
+  const r = { tipo: 'falta', signo: '', marcador: '', texto: '' };
+  if (f && f.encontrado && !nj && f.estado !== 'pre') r.marcador = `${f.gl}-${f.gv}`;
+  if (oficial) { r.tipo = 'fin'; r.signo = oficial; r.texto = nj ? textoNoJugado(f) : (f ? 'Final' : ''); return r; }
+  if (!f) return r;
+  if (nj) { r.texto = textoNoJugado(f); return r; }
+  if (!f.encontrado) { r.texto = f.buscandoFecha ? 'buscando la fecha…' : 'Fecha por confirmar'; return r; }
+  if (f.estado === 'pre') { r.texto = cuandoSeJuega(f.fecha, f.horaOk); return r; }
+  const sig = esPleno ? `${f.ph}-${f.pa}` : f.signo;
+  if (f.estado === 'in') { r.tipo = 'vivo'; r.signo = sig; r.texto = f.corto || 'En juego'; return r; }
+  if (conProrroga(f)) { r.tipo = 'admin'; r.texto = 'Prórroga o penaltis: lo marca el admin'; return r; }
+  r.tipo = 'fin'; r.signo = sig; r.texto = 'Final'; return r;
+}
+function tarjetaBoletoHTML(j) {
+  const vivo = liveAplica(j);
+  if (!j.combiInfo.tieneCombinacion) {
+    if (!vivo) return `<h2>Boleto real</h2><p class="hint" style="margin:0">Todavía no se ha registrado el boleto real de esta jornada.</p>`;
+    return liveCardHTML(j) + `<p class="hint" style="margin:8px 0 0">El boleto real aún no está registrado. Cuando se guarde, aquí se verá qué lleva y si se acierta cada partido.</p>`;
+  }
+  const c = j.combinacion, L = vivo ? LIVE[j.id] : null;
+  const filaDe = {}; ((L && L.filas) || []).forEach(f => { filaDe[f.num] = f; });
+  const a8 = (c.acierta8 || []).map(Number);
+  let dob = 0, tri = 0;
+  Object.keys(c.marcados).forEach(k => { const n = (c.marcados[k] || []).length; if (n === 2) dob++; if (n === 3) tri++; });
+  const n = { hechos: 0, bien: 0, vivos: 0, vivosBien: 0, faltan: 0, a8hechos: 0, a8bien: 0 };
+  const rows = j.matches.map(m => {
+    const num = String(m.num), e = estadoPartido(j, num, filaDe[num]), marcas = c.marcados[num] || [];
+    const ok = !!e.signo && marcas.includes(e.signo), esA8 = a8.includes(Number(num));
+    let cls = 'falta';
+    if (e.tipo === 'fin') { cls = ok ? 'hit' : 'miss'; n.hechos++; if (ok) n.bien++; if (esA8) { n.a8hechos++; if (ok) n.a8bien++; } }
+    else if (e.tipo === 'vivo') { cls = 'vivo ' + (ok ? 'hit' : 'miss'); n.vivos++; if (ok) n.vivosBien++; }
+    else n.faltan++;
+    const bubs = SIGNOS.map(s => `<span class="bub ro ${marcas.includes(s) ? 'on' : ''} ${e.signo === s ? 'sale' : ''}">${s}</span>`).join('');
+    const sc = e.marcador || (e.tipo === 'fin' && !filaDe[num] ? `(${esc(e.signo)})` : '');
+    return `<div class="mrow brow ${cls}"><span class="mnum ${esA8 ? 'gold' : ''}" title="${esA8 ? 'Uno de los 8 (Acierta8)' : ''}">${m.num}</span>
+      <span class="teams"><span>${esc(shortTeam(m.home))}</span><span class="away">${esc(shortTeam(m.away))}</span>${e.texto ? `<small>${esc(e.texto)}</small>` : ''}</span>
+      <span class="bsc">${sc}</span><span class="bubs">${bubs}</span></div>`;
+  }).join('');
+  // Pleno al 15
+  const ep = estadoPartido(j, '15', filaDe['15']), sellado = c.plenoHome && c.plenoAway ? c.plenoHome + '-' + c.plenoAway : '';
+  const pOk = !!ep.signo && ep.signo === sellado;
+  const pcls = ep.tipo === 'fin' ? (pOk ? 'hit' : 'miss') : ep.tipo === 'vivo' ? 'vivo ' + (pOk ? 'hit' : 'miss') : 'falta';
+  const plenoRow = `<div class="mrow brow prow ${pcls}"><span class="mnum gold">15</span>
+    <span class="teams"><span>${esc(shortTeam(j.pleno.home))}</span><span class="away">${esc(shortTeam(j.pleno.away))}</span>${ep.texto ? `<small>${esc(ep.texto)}</small>` : ''}</span>
+    <span class="bsc">${ep.marcador || (ep.tipo === 'fin' && !filaDe['15'] ? `(${esc(ep.signo)})` : '')}</span>
+    <span class="sell"><span class="muted">sellado</span><br><b>${esc(sellado || '-')}</b></span></div>`;
+  // Resumen
+  let ta8;
+  if (a8.length !== 8) ta8 = `${a8.length}/8 elegidos`;
+  else if (n.a8hechos === 8) ta8 = n.a8bien === 8 ? '🏆 ¡Ganado!' : `${n.a8bien}/8`;
+  else ta8 = `${n.a8bien}/${n.a8hechos}${n.a8bien < n.a8hechos ? ' ❌ ya fallado' : ''}`;
+  const tPleno = ep.tipo === 'fin' ? (pOk ? '✅ acertado' : '❌ fallado') : ep.tipo === 'vivo' ? `● ahora ${esc(ep.signo)} (${pOk ? 'iría bien' : 'iría mal'})` : 'pendiente';
+  const espn = vivo ? ` · ESPN${L && L.at ? ' ' + esc(relTime(L.at)) : ''} <button class="linkbtn" data-act="liveRefresh" aria-label="Actualizar marcadores">↻</button>` : '';
+  let h = `<h2>Boleto real${vivo ? ' <span class="muted" style="font-size:.7em">en directo</span>' : ''}</h2>
+    <p class="mono muted" style="font-size:12px;margin:0 0 8px">${dob} doble${dob === 1 ? '' : 's'} · ${tri} triple${tri === 1 ? '' : 's'}${j.turno ? ' · lo echó ' + esc(j.turno) : ''}${espn}</p>
+    <div class="live-sum"><span>Aciertos <b>${n.bien}/${n.hechos}</b></span>${n.vivos ? `<span class="vivo">● <b>${n.vivos}</b> en juego (${n.vivosBien}/${n.vivos})</span>` : ''}${n.faltan ? `<span class="muted"><b>${n.faltan}</b> por jugar</span>` : ''}</div>
+    <div class="live-sum" style="margin-top:-2px"><span>Los 8 <b>${ta8}</b></span><span>Pleno <b>${tPleno}</b></span></div>`;
+  if (vivo && L && L.cargando && !L.filas) h += `<p class="hint" style="margin:0 0 6px">Buscando marcadores…</p>`;
+  if (vivo && L && !L.cargando && !L.filas && L.error) h += `<p class="hint" style="margin:0 0 6px">No se han podido cargar los marcadores (${esc(L.error)}). Toca ↻ para reintentar.</p>`;
+  h += `<details class="mini" style="margin-top:-4px"><summary>¿Cómo se lee?</summary><p class="hint" style="margin:0 0 6px">Verde = acertado · rojo = fallado · más clarito y con borde de rayas, en juego (provisional) · gris, por jugar.<br>Casillas negras = lo que lleva el boleto; el recuadro marca el signo que sale. Números dorados = los 8 elegidos (Acierta8).</p></details>`;
+  h += rows + plenoRow;
+  if (L && L.errorGuardar) h += `<p class="hint" style="margin:8px 0 0">No se han podido guardar los terminados (${esc(L.errorGuardar)}); se reintentará solo.</p>`;
   return h;
 }
 function boletoRealHTML(j) {
