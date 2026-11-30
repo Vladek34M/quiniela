@@ -412,7 +412,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.7.1';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -1460,11 +1460,13 @@ function renderClasif() {
   if (!S.data) { root.innerHTML = S.lastError ? loadError() : skeleton(3); return; }
   const d = S.data, c = d.clasif, peores = peoresTerminadas(d);
   const conCombi = d.jornadas.filter(j => j.combiInfo.tieneCombinacion);
+  const premioDe = {};   // suma de premios registrados por jornada (los históricos sin jornada no entran aquí)
+  d.premios.forEach(p => { if (p.jornadaId) premioDe[p.jornadaId] = (premioDe[p.jornadaId] || 0) + (Number(p.importe) || 0); });
   const combiRows = conCombi.map(j => {
     const ci = j.combiInfo; let a8 = '—';
     if (ci.totalOcho === 8) a8 = ci.decididos8 < 8 ? `${ci.aciertos8}/${ci.decididos8}…` : (ci.aciertos8 === 8 ? '🏆' : `${ci.aciertos8}/8`);
     else if (ci.totalOcho > 0) a8 = `${ci.totalOcho}/8 eleg.`;
-    return `<tr><td>${esc(j.label)}</td><td class="num">${ci.aciertos}/${ci.decididos}</td><td class="num">${a8}</td><td class="num">${!ci.plenoDecidido ? '·' : (ci.plenoOk ? '✅' : '—')}</td></tr>`;
+    return `<tr><td>${esc(j.label)}</td><td class="num">${ci.aciertos}/${ci.decididos}</td><td class="num">${a8}</td><td class="num">${!ci.plenoDecidido ? '·' : (ci.plenoOk ? '✅' : '—')}</td><td class="num">${j.id in premioDe ? `<b class="ok-txt">${premioDe[j.id].toFixed(2)} €</b>` : '<span class="muted">·</span>'}</td></tr>`;
   }).join('');
   const clasRows = c.clasificacion.map((r, i) => `
     <tr class="${r.name === S.me ? 'me' : ''}"><td style="width:28px"><span class="pos">${i + 1}</span></td>
@@ -1485,7 +1487,7 @@ function renderClasif() {
   root.innerHTML = `
     <div class="card"><h2>Quiniela_LT · boleto real</h2>
       <p class="hint">Lo que acertó el boleto físico (dobles, triple y Acierta8). Es lo que decide si hay premio.</p>
-      ${conCombi.length ? `<table class="tbl"><thead><tr><th>Jornada</th><th class="num">Aciertos</th><th class="num">Acierta8</th><th class="num">Pleno</th></tr></thead><tbody>${combiRows}</tbody></table>` : '<p class="empty">Aún no hay ningún boleto real registrado.</p>'}
+      ${conCombi.length ? `<table class="tbl"><thead><tr><th>Jornada</th><th class="num">Aciertos</th><th class="num">Acierta8</th><th class="num">Pleno</th><th class="num">Premios</th></tr></thead><tbody>${combiRows}</tbody></table>` : '<p class="empty">Aún no hay ningún boleto real registrado.</p>'}
     </div>
     <div class="card"><h2>Clasificación general</h2>
       <p class="hint">Voto individual, solo partidos ya decididos. El pleno va aparte. La peor jornada solo cuenta jornadas terminadas.</p>
