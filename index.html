@@ -406,7 +406,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.6.0';
+const APP_VERSION = '2.6.1';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -521,10 +521,11 @@ function emparejarJornada(j, eventos) {
     const h = eqNorm(m.home), a = eqNorm(m.away), fem = h.fem || a.fem;
     eventos.forEach((e, k) => {
       if (e.fem !== fem) return;
+      const pen = noJugado(e) ? 0.05 : 0;   // si un partido aplazado ya tiene fecha nueva, gana la nueva
       const sh = Math.max(...e.local.map(n => eqSim(h.toks, eqNorm(n).toks))), sa = Math.max(...e.visitante.map(n => eqSim(a.toks, eqNorm(n).toks)));
-      if (sh >= 0.5 && sa >= 0.5) cand.push({ i, k, s: sh + sa, alReves: false });
+      if (sh >= 0.5 && sa >= 0.5) cand.push({ i, k, s: sh + sa - pen, alReves: false });
       const rh = Math.max(...e.visitante.map(n => eqSim(h.toks, eqNorm(n).toks))), ra = Math.max(...e.local.map(n => eqSim(a.toks, eqNorm(n).toks)));
-      if (rh >= 0.5 && ra >= 0.5) cand.push({ i, k, s: rh + ra - 0.3, alReves: true });
+      if (rh >= 0.5 && ra >= 0.5) cand.push({ i, k, s: rh + ra - 0.3 - pen, alReves: true });
     });
   });
   cand.sort((x, y) => y.s - x.s);
@@ -537,38 +538,79 @@ function emparejarJornada(j, eventos) {
     const gl = c.alReves ? e.gv : e.gl, gv = c.alReves ? e.gl : e.gv;
     const signo = gl > gv ? '1' : gl < gv ? '2' : 'X';
     return { num: m.num, home: m.home, away: m.away, encontrado: true, espn: (c.alReves ? e.visitante[0] + ' - ' + e.local[0] : e.local[0] + ' - ' + e.visitante[0]),
-      liga: e.liga, fecha: e.fecha, estado: e.estado, detalle: e.detalle || '', corto: e.corto || '', gl, gv, signo, ph: golesPleno(gl), pa: golesPleno(gv), seguro: c.s >= 1.6 };
+      liga: e.liga, fecha: e.fecha, horaOk: e.horaOk !== false, estado: e.estado, detalle: e.detalle || '', corto: e.corto || '', gl, gv, signo, ph: golesPleno(gl), pa: golesPleno(gv), seguro: c.s >= 1.6 };
   });
+}
+// Aplazados, suspendidos, cancelados…: ESPN los da como "acabados" con 0-0, pero no se han jugado.
+const noJugado = f => /POSTPON|CANCEL|ABANDON|SUSPEND|FORFEIT|DELAY/i.test(f.detalle || '');
+function textoNoJugado(f) {
+  const d = f.detalle || '';
+  if (/POSTPON/i.test(d)) return 'Aplazado';
+  if (/CANCEL/i.test(d)) return 'Cancelado';
+  if (/ABANDON|SUSPEND/i.test(d)) return 'Suspendido: lo marca el admin';
+  if (/DELAY/i.test(d)) return 'Retrasado';
+  return 'Lo marca el admin';
+}
+// Cuándo se juega: "Hoy a las 21:00", "Mañana a las 18:30", "Sáb 6 dic a las 16:15".
+const DIAS_C = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function cuandoSeJuega(iso, horaOk) {
+  const t = Date.parse(iso);
+  if (!t) return 'Fecha por confirmar';
+  const d = new Date(t), ahora = new Date();
+  const dia = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dif = Math.round((dia(d) - dia(ahora)) / 864e5);
+  const fecha = dif === 0 ? 'Hoy' : dif === 1 ? 'Mañana' : dif === -1 ? 'Ayer' : `${DIAS_C[d.getDay()]} ${d.getDate()} ${MESES_C[d.getMonth()]}`;
+  if (horaOk === false) return fecha + ' · hora por confirmar';
+  return `${fecha} a las ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 function espnEventos(json, liga) {
   return ((json && json.events) || []).map(ev => {
     const c = ev.competitions[0];
     const h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
     const nom = t => [t.team.displayName, t.team.shortDisplayName, t.team.name, t.team.location].filter(Boolean);
-    return { fecha: ev.date, liga, fem: ESPN_LIGAS.F.includes(liga), local: nom(h), visitante: nom(a), gl: Number(h.score || 0), gv: Number(a.score || 0),
+    return { fecha: ev.date, horaOk: c.timeValid !== false, liga, fem: ESPN_LIGAS.F.includes(liga), local: nom(h), visitante: nom(a), gl: Number(h.score || 0), gv: Number(a.score || 0),
       estado: ev.status.type.state, detalle: ev.status.type.name || '', corto: ev.status.type.shortDetail || '', id: ev.id };
   });
 }
 const espnCache = {};   // "liga|día" → { t, ev }
 const ymdLocal = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+// Días de calendario entre dos momentos (a mediodía, para que nunca se salte "hoy" ni le afecte el cambio de hora).
+function diasEntre(a, b) {
+  const d = new Date(a); d.setHours(12, 0, 0, 0);
+  const fin = new Date(b); fin.setHours(12, 0, 0, 0);
+  const out = [];
+  while (d.getTime() <= fin.getTime() && out.length < 40) { out.push(new Date(d.getTime())); d.setDate(d.getDate() + 1); }
+  return out;
+}
 // Consulta ESPN solo los días y competiciones que pueden tener partidos de esa jornada.
+// Primero hasta hoy; si queda algún partido sin encontrar, mira también los próximos días (para saber cuándo se juega).
 function espnParaJornada(j, opts) {
   opts = opts || {};
   const creada = Number(j.createdTs) || (Date.now() - 7 * 864e5);
   let ini = creada - 864e5;
   if (opts.recientes) ini = Math.max(ini, Date.now() - 6 * 864e5);
-  const fin = Math.min(Date.now(), creada + 12 * 864e5);
+  const limite = Math.min(creada + 12 * 864e5, Date.now() + 9 * 864e5);
   const textos = j.matches.map(m => m.home + ' ' + m.away).concat([j.pleno.home + ' ' + j.pleno.away]).join(' ');
   const fem = /\(\s*f\s*\)/i.test(textos);
-  const tareas = [];
-  for (let t = ini; t <= fin + 1; t += 864e5) {
-    const d = new Date(t), dd = ymdLocal(d), entreSemana = d.getDay() >= 2 && d.getDay() <= 4;
+  const hoy = ymdLocal(new Date());
+  const pasados = [], futuros = [];
+  diasEntre(ini, Math.max(ini, limite)).forEach(d => {
+    const dd = ymdLocal(d), entreSemana = d.getDay() >= 2 && d.getDay() <= 4;
     let ligas = ['esp.1', 'esp.2'];
     if (fem) ligas.push('esp.w.1');
     if (entreSemana) ligas = ligas.concat(['uefa.champions', 'uefa.europa', 'uefa.europa.conf', 'esp.copa_del_rey']).concat(fem ? ['uefa.wchampions'] : []);
-    ligas.forEach(l => tareas.push([l, dd]));
-  }
-  return espnDescargar(tareas, opts).then(r => ({ filas: emparejarJornada(j, r.eventos), errores: r.errores, consultas: tareas.length }));
+    ligas.forEach(l => (dd <= hoy ? pasados : futuros).push([l, dd]));
+  });
+  return espnDescargar(pasados, opts).then(r => {
+    const base = { filas: emparejarJornada(j, r.eventos), errores: r.errores, consultas: pasados.length };
+    if (!futuros.length || base.filas.every(f => f.encontrado)) return base;
+    if (opts.parcial) opts.parcial(base.filas.map(f => f.encontrado ? f : Object.assign({ buscandoFecha: true }, f)));
+    return espnDescargar(futuros, {}).then(r2 => {
+      const todos = {}; r.eventos.concat(r2.eventos).forEach(e => { todos[e.id] = e; });
+      return { filas: emparejarJornada(j, Object.values(todos)), errores: r.errores, consultas: pasados.length + futuros.length };
+    }, () => base);   // si fallan los días futuros, se queda lo de hasta hoy
+  });
 }
 // Descarga varias (competición, día) de ESPN, 6 a la vez, con memoria para no repetir lo que ya no cambia.
 function espnDescargar(tareas, opts) {
@@ -579,7 +621,8 @@ function espnDescargar(tareas, opts) {
     while (i < tareas.length) {
       const [l, dd] = tareas[i++], k = l + '|' + dd, c = espnCache[k];
       const cerrado = c && dd < hoy && !c.ev.some(e => e.estado === 'in');   // días pasados ya terminados: no se repiten
-      if (c && (cerrado || (!opts.fresco && Date.now() - c.t < 45000))) { c.ev.forEach(e => { eventos[e.id] = e; }); continue; }
+      const futuro = c && dd > hoy && Date.now() - c.t < 30 * 60000;          // días que aún no han llegado: basta mirarlos cada 30 min
+      if (c && (cerrado || futuro || (!opts.fresco && Date.now() - c.t < 45000))) { c.ev.forEach(e => { eventos[e.id] = e; }); continue; }
       try {
         const r = await fetch(ESPN_BASE + l + '/scoreboard?dates=' + dd);
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1291,7 +1334,8 @@ function loadLive(j, forzar) {
   if (L.errorGuardar && !L.guardando && L.filas && !L.cargando) { autoGuardar(j); }
   if (L.cargando || (!forzar && L.at && Date.now() - L.at < 80000)) return;
   L.cargando = true; updateLiveCard(j);
-  espnParaJornada(j, { recientes: true, fresco: !!forzar }).then(r => { L.filas = r.filas; L.at = Date.now(); L.error = null; }, e => { L.error = e.message || 'error'; })
+  const parcial = filas => { if (!L.filas) { L.filas = filas; updateLiveCard(j); } };   // la primera vez se ve ya lo de hoy mientras busca las fechas
+  espnParaJornada(j, { recientes: true, fresco: !!forzar, parcial }).then(r => { L.filas = r.filas; L.at = Date.now(); L.error = null; }, e => { L.error = e.message || 'error'; })
     .then(() => { L.cargando = false; updateLiveCard(j); const jj = J(j.id); if (jj) autoGuardar(jj); });
 }
 function updateLiveCard(j) { const el = $('#liveCard'); if (el && S.tab === 'jornada' && S.jview === j.id) el.innerHTML = liveCardHTML(j); }
@@ -1299,7 +1343,7 @@ const conProrroga = f => /AET|PEN|EXTRA|SHOOT/i.test(f.detalle || '');
 function aportables(j, filas) {   // terminados en ESPN (sin prórroga) y aún sin resultado guardado
   const picks = {}; let ph = null, pa = null, n = 0;
   (filas || []).forEach(f => {
-    if (!f.encontrado || f.estado !== 'post' || conProrroga(f)) return;
+    if (!f.encontrado || f.estado !== 'post' || conProrroga(f) || noJugado(f)) return;
     if (f.num === '15') { if (!j.resultado.plenoHome && !j.resultado.plenoAway) { ph = f.ph; pa = f.pa; n++; } return; }
     if (!j.resultado.picks[f.num]) { picks[f.num] = f.signo; n++; }
   });
@@ -1323,7 +1367,6 @@ function autoGuardar(j) {
     L.errorGuardar = err.message; updateLiveCard(j);
   }).then(() => { L.guardando = false; });
 }
-const horaLocal = iso => { try { return new Date(iso).toLocaleString('es-ES', { weekday: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
 function liveCardHTML(j) {
   const L = LIVE[j.id];
   let h = `<div class="card-head"><h2>En directo</h2><span class="mono muted" style="font-size:12px">ESPN${L && L.at ? ' · ' + esc(relTime(L.at)) : ''} <button class="linkbtn" data-act="liveRefresh" aria-label="Actualizar marcadores">↻</button></span></div>`;
@@ -1331,14 +1374,16 @@ function liveCardHTML(j) {
   if (!L.filas) return h + `<p class="hint">No se han podido cargar los marcadores (${esc(L.error || '')}). Toca ↻ para reintentar.</p>`;
   h += `<p class="hint">En verde, los partidos terminados; con borde, los que se están jugando (provisional).</p><div class="live-list">` + L.filas.map(f => {
     const oficial = f.num === '15' ? (j.resultado.plenoHome && j.resultado.plenoAway ? j.resultado.plenoHome + '-' + j.resultado.plenoAway : '') : (j.resultado.picks[f.num] || '');
-    let marcador = '<span class="muted">·</span>', estado = 'no está en ESPN', signo = '';
-    if (f.encontrado) {
-      if (f.estado === 'pre') estado = horaLocal(f.fecha);
+    let marcador = '<span class="muted">·</span>', estado = f.buscandoFecha ? 'buscando la fecha…' : 'Fecha por confirmar', signo = '';
+    const nj = f.encontrado && noJugado(f);
+    if (nj) estado = textoNoJugado(f);
+    else if (f.encontrado) {
+      if (f.estado === 'pre') estado = cuandoSeJuega(f.fecha, f.horaOk);
       else { marcador = `${f.gl}-${f.gv}`; estado = f.estado === 'in' ? (f.corto || 'En juego') : (conProrroga(f) ? 'Final con prórroga: lo marca el admin' : 'Final'); signo = f.num === '15' ? `${f.ph}-${f.pa}` : f.signo; }
     } else if (oficial) estado = 'Final';
-    const terminado = oficial || (f.encontrado && f.estado === 'post' && !conProrroga(f));
+    const terminado = oficial || (f.encontrado && f.estado === 'post' && !conProrroga(f) && !nj);
     const chip = oficial ? `<b title="Terminado">${esc(oficial)}</b>` : (terminado ? `<b title="Terminado">${esc(signo)}</b>` : (signo ? `<i title="Provisional: se está jugando">${esc(signo)}</i>` : ''));
-    return `<div class="live-row ${f.encontrado ? f.estado : ''}"><span class="mnum ${f.num === '15' ? 'gold' : ''}">${f.num}</span>
+    return `<div class="live-row ${f.encontrado && !nj ? f.estado : ''}"><span class="mnum ${f.num === '15' ? 'gold' : ''}">${f.num}</span>
       <span class="lt"><span class="ltt">${esc(shortTeam(f.home))} – ${esc(shortTeam(f.away))}</span><small>${esc(estado)}</small></span>
       <span class="ls">${marcador}</span><span class="lsig">${chip}</span></div>`;
   }).join('') + `</div>`;
@@ -1571,9 +1616,10 @@ function espnTraerAdmin(auto) {
   return espnParaJornada(j, { fresco: !auto }).then(r => {
     const st = S.admin.res;   // el estado actual (puede haberse recreado mientras tanto)
     if (!st || st.jid !== jid || st.sending) return 0;
-    const nuevos = [], difs = [], vivos = [], pend = [], noEnc = [], revisar = [];
+    const nuevos = [], difs = [], vivos = [], pend = [], noEnc = [], revisar = [], aplaz = [];
     r.filas.forEach(f => {
       if (!f.encontrado) { noEnc.push(f); return; }
+      if (noJugado(f)) { aplaz.push(f); return; }
       if (f.estado === 'pre') { pend.push(f); return; }
       if (f.estado === 'in') { vivos.push(f); return; }
       if (/AET|PEN|EXTRA|SHOOT/i.test(f.detalle)) { revisar.push(f); return; }
@@ -1592,6 +1638,7 @@ function espnTraerAdmin(auto) {
     if (nuevos.length) h += `<p class="hint" style="margin:0 0 4px">${auto ? 'Marcados y guardados solos: ' : 'Marcados abajo (revisa y pulsa <b>Guardar</b>): '}${nuevos.map(f => f.num + (f.num === '15' ? ` (${f.ph}-${f.pa})` : ` (${f.signo})`)).join(', ')}.</p>`;
     if (difs.length) h += `<p class="bad-txt mono" style="margin:6px 0 2px;font-size:12px">⚠ ESPN dice otra cosa (no lo he cambiado, decide tú):</p><ul class="espn-ul">${difs.map(f => li(f, 'ESPN: ' + (f.num === '15' ? f.ph + '-' + f.pa : f.signo))).join('')}</ul>`;
     if (revisar.length) h += `<p class="bad-txt mono" style="margin:6px 0 2px;font-size:12px">⚠ Con prórroga o penaltis (cuenta el resultado a los 90'): márcalos tú:</p><ul class="espn-ul">${revisar.map(f => li(f)).join('')}</ul>`;
+    if (aplaz.length) h += `<p class="bad-txt mono" style="margin:6px 0 2px;font-size:12px">⚠ Aplazados o suspendidos según ESPN (no marco nada): márcalos tú si hace falta.</p><ul class="espn-ul">${aplaz.map(f => `<li><b>${f.num}</b> ${esc(shortTeam(f.home))} – ${esc(shortTeam(f.away))} · ${esc(textoNoJugado(f))}</li>`).join('')}</ul>`;
     if (noEnc.length) h += `<p class="mono muted" style="margin:6px 0 2px;font-size:12px">No están en ESPN (aplazados o sin cobertura): márcalos tú.</p><ul class="espn-ul">${noEnc.map(f => li(f)).join('')}</ul>`;
     if (vivos.length) h += `<p class="mono muted" style="margin:6px 0 2px;font-size:12px">En juego ahora:</p><ul class="espn-ul">${vivos.map(f => li(f, f.corto)).join('')}</ul>`;
     S.admin.espnInfo = { jid: st.jid, html: h + `</div>` };
