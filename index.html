@@ -275,6 +275,22 @@
   .fx-tit{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--maroon-deep);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;}
   .fx-tit span{letter-spacing:0;text-transform:none;color:var(--ink-soft);}
   .fx-bar{display:flex;height:22px;border-radius:2px;overflow:hidden;font-family:var(--font-mono);font-size:11px;font-weight:700;margin-bottom:6px;}
+  .fx-bar.fina{height:9px;margin-bottom:5px;gap:2px;border-radius:0;background:transparent;}
+  .fx-bar.fina span{min-width:0;border-radius:1px;}
+  .fx-ley3{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);margin:0 0 9px;align-items:center;}
+  .fx-ley3 > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fx-ley3 > span:nth-child(2){text-align:center;} .fx-ley3 > span:last-child{text-align:right;}
+  .fx-ley3 b{color:var(--ink);font-size:12.5px;}
+  .fx-ley3 i{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:0;margin:0 5px 0 0;}
+  .fx-ley3 > span:last-child i{margin:0 0 0 5px;}
+  .fx-ley3 .a i{background:var(--ink);} .fx-ley3 .b i{background:rgba(43,38,32,.14);box-shadow:inset 0 0 0 1px rgba(43,38,32,.3);} .fx-ley3 .c i{background:var(--brass-deep);}
+  .fx-ley3 .cero{opacity:.45;}
+  .fx-goles{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,48px);gap:4px;align-items:center;font-family:var(--font-mono);font-size:12px;margin-bottom:4px;}
+  .fx-goles .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft);}
+  .fx-goles span.g{text-align:center;border:1px solid var(--line);border-radius:2px;padding:1px 0;}
+  .fx-goles span.g small{color:var(--ink-soft);margin-right:3px;}
+  .fx-goles span.g.max{background:var(--ink);color:var(--cream);border-color:var(--ink);font-weight:700;}
+  .fx-goles span.g.max small{color:var(--cream-2);}
   .fx-bar span{display:flex;align-items:center;justify-content:center;white-space:nowrap;min-width:22px;}
   .fx-bar .a{background:var(--ink);color:var(--cream);} .fx-bar .b{background:rgba(43,38,32,.14);color:var(--ink);} .fx-bar .c{background:var(--brass-deep);color:var(--cream);}
   .fx-h2h{font-family:var(--font-mono);font-size:12px;line-height:1.5;}
@@ -289,6 +305,7 @@
   .fx-pie{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);margin:9px 0 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;}
   .fx-vacio{font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);margin:0;}
   .pleno-head .linkbtn{margin-left:auto;font-size:11.5px;}
+  .pleno .ficha{margin-top:10px;}
   /* Boleto real + directo en una sola tarjeta */
   .brow{grid-template-columns:26px minmax(0,1fr) auto auto;}
   .brow .teams small{font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -472,7 +489,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.9.0';
+const APP_VERSION = '2.9.1';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -543,7 +560,7 @@ const ESPN_LIGAS = { M: ['esp.1', 'esp.2', 'uefa.champions', 'uefa.europa', 'uef
 const EQ_GENERICOS = new Set(['fc', 'cf', 'cd', 'ud', 'sd', 'sad', 'rcd', 'rc', 'ca', 'de', 'del', 'la', 'el', 'w', 'femenino', 'women', 'balompie', 'futbol', 'ac', 'as', 'sc', 'sv', 'fk', 'sk', 'afc', 'calcio', 'club', 'the']);
 const EQ_EXACTOS = {
   'sporting': 'sporting gijon', 'gijon': 'sporting gijon', 'espanol': 'espanyol', 'atletico': 'atletico madrid', 'at madrid': 'atletico madrid',
-  'athletic': 'athletic', 'athletic club': 'athletic', 'ath club': 'athletic', 'athletic bilbao': 'athletic', 'racing': 'racing santander',
+  'athletic': 'athletic', 'athletic club': 'athletic', 'ath club': 'athletic', 'athletic bilbao': 'athletic', 'racing': 'racing santander', 'racing s': 'racing santander', 'racing f': 'racing ferrol',
   'racing de santander': 'racing santander', 'rayo': 'rayo vallecano', 'oviedo': 'real oviedo', 'valladolid': 'real valladolid',
   'celta vigo': 'celta', 'rc celta': 'celta', 'celta fortuna': 'celta b', 'rc celta fortuna': 'celta b', 'real sociedad ii': 'real sociedad b',
   'napoles': 'napoli', 'oporto': 'porto', 'fc porto': 'porto', 'union sg': 'union saint gilloise', 'union st gilloise': 'union saint gilloise',
@@ -1020,7 +1037,7 @@ function formHTML(j) {
     <div class="card-head"><h2 style="margin:0">Tu quiniela</h2><span class="mono muted" style="font-size:12px">${S.me ? esc(S.me) : 'elige tu nombre ↑'}</span></div>
     <div id="voteRows" style="margin-top:8px">${rows}
       <div class="pleno ${plenoMissing ? 'missing' : ''}" id="plenoBox">
-        <div class="pleno-head"><span class="mnum gold">15</span><b>Pleno al 15</b><span class="muted">· goles de cada equipo (M = 3 o más)</span><button class="linkbtn" data-act="ficha" data-m="15">${S.ficha === '15' ? 'ocultar datos ▴' : 'ver datos ▾'}</button></div>
+        <div class="pleno-head"><span class="mnum gold">15</span><b>Pleno al 15</b><button class="linkbtn" data-act="ficha" data-m="15">${S.ficha === '15' ? 'ocultar datos ▴' : 'ver datos ▾'}</button><span class="muted" style="flex-basis:100%">goles de cada equipo (M = 3 o más)</span></div>
         ${S.ficha === '15' ? fichaHTML('15') : ''}
         <div class="pleno-team"><span class="pname">${esc(j.pleno.home)}</span><span class="bubs">${goalBubs('h', v.ph)}</span></div>
         <div class="pleno-team"><span class="pname">${esc(j.pleno.away)}</span><span class="bubs">${goalBubs('a', v.pa)}</span></div>
@@ -1065,6 +1082,8 @@ const ligasDe = nombre => eqNorm(nombre).fem ? ['esp.w.1'] : ['esp.1', 'esp.2'];
 // Así «Ceuta» no se confunde con «Celta», pero «Villareal» sí encuentra a «Villarreal».
 function tokTabla(a, b) {
   if (a === b) return true;
+  // Iniciales: «Racing S.» = «Racing Santander» (la «b» no, que en los nombres significa filial)
+  if ((a.length === 1 && a !== 'b' && b.startsWith(a)) || (b.length === 1 && b !== 'b' && a.startsWith(b))) return true;
   if (a.length >= 5 && b.length >= 5 && (a.startsWith(b) || b.startsWith(a))) return true;
   return a.length >= 7 && b.length >= 7 && tokIgual(a, b);
 }
@@ -1127,7 +1146,41 @@ async function buscarPartido(eL, eV, home, away) {
   }
   return null;
 }
+const LAE = { at: 0, porNum: null, sinServidor: false, cargando: null };
+function cargarLAE() {
+  if (LAE.sinServidor) return Promise.resolve(null);
+  if (LAE.porNum !== null && Date.now() - LAE.at < 20 * 60000) return Promise.resolve(LAE.porNum);
+  if (LAE.cargando) return LAE.cargando;
+  LAE.cargando = api('laeJornada', {}, { timeout: 25000 }).then(r => {
+    const j = activeJ(); LAE.at = Date.now(); LAE.porNum = (j && r && r.ok && laeParaJornada(j, r)) || {}; return LAE.porNum;
+  }, e => { if (/Acción desconocida/i.test(e.message || '')) LAE.sinServidor = true; return null; })   // servidor antiguo: sin LAE y sin reintentar
+    .finally(() => { LAE.cargando = null; });
+  return LAE.cargando;
+}
+// Mundo Deportivo numera igual que la quiniela; se comprueba por nombres que es la misma jornada.
+function laeParaJornada(j, r) {
+  const out = {}; let iguales = 0;
+  const parecido = (x, y) => !!y && Math.max(eqSim(eqNorm(x).toks, eqNorm(y).toks), simTabla(eqNorm(x).toks, eqNorm(y).toks)) >= 0.5;
+  (r.partidos || []).forEach(p => {
+    const m = j.matches.find(x => Number(x.num) === Number(p.num));
+    if (!m || !p.p || p.p.length !== 3) return;
+    const [a, b] = String(p.nombre || '').split(/\s+-\s+/);
+    if (parecido(m.home, a) && parecido(m.away, b)) iguales++;
+    out[String(m.num)] = { '1': p.p[0], X: p.p[1], '2': p.p[2] };
+  });
+  if (iguales < Math.min(10, j.matches.length)) return null;   // Mundo Deportivo enseña otra jornada
+  const pl = r.pleno || [];
+  if (pl.length === 2 && pl.every(x => x.p && x.p.length === 4) && parecido(j.pleno.home, pl[0].nombre) && parecido(j.pleno.away, pl[1].nombre))
+    out['15'] = { goles: true, local: pl[0].p, visit: pl[1].p };
+  return out;
+}
 async function datosFicha(j, num) {
+  const laeP = cargarLAE().catch(() => null);
+  const d = await datosFichaESPN(j, num);
+  if (d) { const L = await laeP; d.lae = (L && L[num]) || null; }
+  return d;
+}
+async function datosFichaESPN(j, num) {
   const m = num === '15' ? j.pleno : j.matches.find(x => String(x.num) === num);
   await cargarTablasJornada(j);
   if (![m.home, m.away].map(ligasDe).flat().some(l => TABLAS[l])) throw new Error('sin conexión con ESPN');
@@ -1187,21 +1240,32 @@ function fichaHTML(num) {
     h += `<div class="fx-sec"><div class="fx-tit">Cara a cara<span>${d.h2h.length ? 'últimos ' + d.h2h.length : ''}</span></div>`;
     if (!d.h2h.length) h += `<p class="fx-vacio">No se han enfrentado en los últimos años.</p>`;
     else {
-      const gl = d.h2h.filter(p => p.gana === 'L').length, em = d.h2h.filter(p => !p.gana).length, gv = d.h2h.filter(p => p.gana === 'V').length, t = gl + em + gv || 1;
-      const w = n => `${Math.max(n / t * 100, n ? 14 : 0)}%`;
-      h += `<div class="fx-bar" title="${gl} ${esc(d.local.nombre)} · ${em} empates · ${gv} ${esc(d.visit.nombre)}">${gl ? `<span class="a" style="width:${w(gl)}">${gl}</span>` : ''}${em ? `<span class="b" style="width:${w(em)}">${em}</span>` : ''}${gv ? `<span class="c" style="width:${w(gv)}">${gv}</span>` : ''}</div>
-        <div class="fx-h2h">${d.h2h.map(p => `<div><span class="f">${esc(p.fecha)}</span><span class="l ${p.gl > p.gv ? 'g' : ''}">${esc(p.l)}</span><span class="r">${p.gl}-${p.gv}</span><span class="v ${p.gv > p.gl ? 'g' : ''}">${esc(p.v)}</span></div>`).join('')}</div>`;
+      const gl = d.h2h.filter(p => p.gana === 'L').length, em = d.h2h.filter(p => !p.gana).length, gv = d.h2h.filter(p => p.gana === 'V').length;
+      h += barraTres([gl, em, gv], [`Gana ${d.local.nombre}`, 'Empates', `Gana ${d.visit.nombre}`], [d.local.nombre, 'Empates', d.visit.nombre], n => String(n))
+        + `<div class="fx-h2h">${d.h2h.map(p => `<div><span class="f">${esc(p.fecha)}</span><span class="l ${p.gl > p.gv ? 'g' : ''}">${esc(p.l)}</span><span class="r">${p.gl}-${p.gv}</span><span class="v ${p.gv > p.gl ? 'g' : ''}">${esc(p.v)}</span></div>`).join('')}</div>`;
     }
     h += `</div>`;
   }
   if (d.lae || d.cuotas) {
     h += `<div class="fx-sec"><div class="fx-tit">${d.lae ? '% de votos en LAE' : 'Cuotas'}<span>${d.lae ? 'toda España' : ''}</span></div>`;
-    if (d.lae) h += `<div class="fx-bar"><span class="a" style="width:${d.lae['1']}%">1 · ${d.lae['1']}%</span><span class="b" style="width:${d.lae.X}%">X · ${d.lae.X}%</span><span class="c" style="width:${d.lae['2']}%">2 · ${d.lae['2']}%</span></div>`;
+    if (d.lae && d.lae.goles) {
+      const fila = (nombre, v) => { const mx = Math.max(...v); return `<div class="fx-goles"><span class="n">${esc(nombre)}</span>${GOALS.map((g, i) => `<span class="g ${v[i] === mx ? 'max' : ''}"><small>${g}</small>${v[i]}%</span>`).join('')}</div>`; };
+      h += fila(d.local.nombre, d.lae.local) + fila(d.visit.nombre, d.lae.visit) + `<p class="fx-vacio" style="font-size:11px;margin:2px 0 6px">Goles de cada equipo (M = 3 o más).</p>`;
+    } else if (d.lae) h += barraTres([d.lae['1'], d.lae.X, d.lae['2']], ['1', 'X', '2'], ['1', 'X', '2'], n => n + '%');
     if (d.cuotas) h += `<div class="fx-cuo">${d.lae ? '<span class="muted" style="font-size:11px">Cuotas</span>' : ''}${['1', 'X', '2'].map(k => `<b><small>${k}</small>${d.cuotas[k].toFixed(2).replace('.', ',')}</b>`).join('')}</div>`;
     h += `</div>`;
   }
   h += `<p class="fx-pie"><span>Datos: ESPN${d.lae ? ' · Mundo Deportivo' : ''}</span><span>${esc(relTime(d.at))}</span></p>`;
   return caja(h);
+}
+// Barra fina de tres partes con su leyenda debajo: siempre los tres, aunque alguno sea 0.
+function barraTres(vals, titulos, etiquetas, fmt) {
+  const t = vals.reduce((a, b) => a + b, 0) || 1, cls = ['a', 'b', 'c'];
+  const barra = vals.map((v, i) => v ? `<span class="${cls[i]}" style="width:${v / t * 100}%" title="${esc(titulos[i])}: ${fmt(v)}"></span>` : '').join('');
+  const ley = vals.map((v, i) => i === 2
+    ? `<span class="${cls[i]} ${v ? '' : 'cero'}">${esc(etiquetas[i])} <b>${fmt(v)}</b><i></i></span>`
+    : `<span class="${cls[i]} ${v ? '' : 'cero'}"><i></i>${esc(etiquetas[i])} <b>${fmt(v)}</b></span>`).join('');
+  return `<div class="fx-bar fina">${barra}</div><div class="fx-ley3">${ley}</div>`;
 }
 function toggleFicha(num) {
   const j = activeJ(); if (!j) return;
