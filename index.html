@@ -526,7 +526,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.10.0';
+const APP_VERSION = '2.10.1';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -1950,7 +1950,7 @@ function fechasDeTexto(txt) {
 // Días que se miran en Ligas: los de la jornada activa; si no se saben, de jueves a lunes alrededor de su domingo.
 function diasSemanaLiga() {
   const jA = activeJ(), f = jA && typeof jA.fechas === 'string' ? fechasDeTexto(jA.fechas) : null;
-  if (f) return diasEntre(f[0].getTime(), f[1].getTime());
+  if (f) return diasEntre(f[0].getTime() - 864e5, f[1].getTime() + 864e5);   // un día más por cada lado: la jornada de liga suele empezar antes o acabar después
   const j = jA, base = j && Number(j.createdTs) ? Number(j.createdTs) : Date.now();
   const d = new Date(base); d.setHours(12, 0, 0, 0);
   while (d.getDay() !== 0) d.setDate(d.getDate() + 1);
