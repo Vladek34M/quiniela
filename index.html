@@ -252,7 +252,13 @@
   .live-sum{font-family:var(--font-mono);font-size:12.5px;margin:2px 0 8px;display:flex;gap:12px;flex-wrap:wrap;}
   .live-sum .vivo{color:var(--maroon);}
   /* Ficha de datos de cada partido (pestaña Jugar) */
-  .teams.tap{cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .teams.tap{cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative;padding-right:28px;}
+  .teams.tap::after, .tap-ico{content:'▾';display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
+    border:1.5px solid rgba(122,46,46,.5);color:var(--maroon-deep);font-family:var(--font-mono);font-size:12px;line-height:1;background:rgba(255,255,255,.35);}
+  .teams.tap::after{position:absolute;right:2px;top:50%;transform:translateY(-50%);}
+  .mrow.abierta .teams.tap::after{content:'▴';background:var(--maroon-deep);border-color:var(--maroon-deep);color:var(--cream);}
+  .tap-ico{width:17px;height:17px;font-size:11px;vertical-align:-3px;margin:0 2px;}
+  @media (hover:hover){ .teams.tap:hover::after{background:var(--cream-2);} }
   .tpos{font-style:normal;font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);margin-left:5px;letter-spacing:.02em;}
   .teams .tchev{font-family:var(--font-mono);font-size:10.5px;color:var(--maroon-deep);opacity:.75;margin-top:1px;}
   .mrow.abierta{background:var(--cream-2);border-bottom-style:solid;}
@@ -306,6 +312,35 @@
   .fx-vacio{font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);margin:0;}
   .pleno-head .linkbtn{margin-left:auto;font-size:11.5px;}
   .pleno .ficha{margin-top:10px;}
+  /* Pestaña Ligas */
+  .lg-sel{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1.5px solid var(--ink);border-radius:3px;overflow:hidden;}
+  .lg-op{font-family:var(--font-mono);font-size:13px;background:transparent;border:none;border-right:1.5px solid var(--ink);padding:10px 4px;cursor:pointer;}
+  .lg-op:last-child{border-right:none;} .lg-op.on{background:var(--ink);color:var(--cream);font-weight:700;}
+  .lg-dia{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--maroon-deep);margin:10px 0 2px;padding-bottom:3px;border-bottom:1px solid var(--line);}
+  .lg-p{display:grid;grid-template-columns:44px minmax(0,1fr) 38px minmax(0,1fr);gap:5px;align-items:center;padding:7px 4px;border-bottom:1px dashed var(--line);font-size:13px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .lg-p .lg-h{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);}
+  .lg-p .lg-l{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .lg-p .lg-v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .lg-p .lg-m{font-family:var(--font-mono);font-weight:700;text-align:center;font-size:14px;}
+  .lg-p.pre .lg-l, .lg-p.pre .lg-v{color:var(--ink-soft);}
+  .lg-p.in .lg-h, .lg-p.in .lg-m{color:var(--maroon);font-weight:700;}
+  .lg-p.in .lg-h::before{content:'● ';animation:pulse 1.2s ease-in-out infinite;}
+  .lg-p.q, .lg-muestra{background:rgba(168,130,60,.16);}
+  .lg-muestra{display:inline-block;width:22px;height:11px;border-radius:2px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(168,130,60,.45);}
+  .lg-p.sel{background:rgba(61,107,74,.24);box-shadow:inset 3px 0 0 var(--green-ok);}
+  .lg-p.sel .lg-l, .lg-p.sel .lg-v{color:var(--ink);font-weight:700;}
+  .lg-info{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11.5px;padding:5px 6px 6px 10px;background:rgba(61,107,74,.08);border-bottom:1px dashed var(--line);box-shadow:inset 3px 0 0 var(--green-ok);}
+  .lg-info .linkbtn{white-space:nowrap;}
+  .lg-tabla td, .lg-tabla th{padding:6px 4px;} .lg-tabla{font-size:12.5px;}
+  .lg-tabla tr.sel td{background:rgba(61,107,74,.28);}
+  .lg-tabla tr.sel .lg-eq{font-weight:700;color:var(--green-deep);}
+  .lg-pos{font-weight:700;text-align:center;width:24px;box-shadow:inset 3px 0 0 transparent;}
+  .lg-pos.z-arriba{box-shadow:inset 3px 0 0 var(--green-ok);} .lg-pos.z-media{box-shadow:inset 3px 0 0 var(--brass);} .lg-pos.z-baja{box-shadow:inset 3px 0 0 var(--maroon);}
+  .lg-eq{font-family:var(--font-body);font-size:13.5px;white-space:nowrap;}
+  .lg-fm{white-space:nowrap;} .lg-fm i{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:2px;}
+  .lg-fm .V{background:var(--green-ok);} .lg-fm .E{background:rgba(43,38,32,.3);} .lg-fm .D{background:var(--maroon);}
+  .lg-ley{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);margin-top:10px;align-items:center;}
+  .lg-ley span{display:inline-flex;align-items:center;gap:5px;}
+  .lg-z{display:inline-block;width:4px;height:13px;} .lg-z.z-arriba{background:var(--green-ok);} .lg-z.z-media{background:var(--brass);} .lg-z.z-baja{background:var(--maroon);}
   /* Boleto real + directo en una sola tarjeta */
   .brow{grid-template-columns:26px minmax(0,1fr) auto auto;}
   .brow .teams small{font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -444,12 +479,14 @@
   <nav class="tabs" aria-label="Secciones">
     <button class="nav-btn active" data-tab="jugar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M8 9h1M8 12h1M8 15h1M12 9h5M12 12h5M12 15h5"/></svg><span>Jugar</span></button>
     <button class="nav-btn" data-tab="jornada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5l3.6 2.6-1.4 4.3H9.8L8.4 10.1z"/></svg><span>Jornada</span></button>
-    <button class="nav-btn" data-tab="clasificacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg><span>Clasificación</span></button>
+    <button class="nav-btn" data-tab="ligas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="1.5"/><path d="M3.5 9h17M3.5 14h17M9 4v16"/></svg><span>Ligas</span></button>
+    <button class="nav-btn" data-tab="clasificacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg><span>Ranking</span></button>
     <button class="nav-btn subtle" data-tab="admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Admin</span></button>
   </nav>
 
   <section class="tab-panel active" id="tab-jugar"></section>
   <section class="tab-panel" id="tab-jornada"></section>
+  <section class="tab-panel" id="tab-ligas"></section>
   <section class="tab-panel" id="tab-clasificacion"></section>
   <section class="tab-panel" id="tab-admin"></section>
 
@@ -489,7 +526,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.9.1';
+const APP_VERSION = '2.10.0';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -652,7 +689,8 @@ function espnEventos(json, liga) {
     const c = ev.competitions[0];
     const h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
     const nom = t => [t.team.displayName, t.team.shortDisplayName, t.team.name, t.team.location].filter(Boolean);
-    return { fecha: ev.date, horaOk: c.timeValid !== false, liga, fem: ESPN_LIGAS.F.includes(liga), local: nom(h), visitante: nom(a), gl: Number(h.score || 0), gv: Number(a.score || 0),
+    return { idL: h.team.id ? String(h.team.id) : null, idV: a.team.id ? String(a.team.id) : null, cortoL: h.team.shortDisplayName || '', cortoV: a.team.shortDisplayName || '',
+      formaL: h.form || '', formaV: a.form || '', fecha: ev.date, horaOk: c.timeValid !== false, liga, fem: ESPN_LIGAS.F.includes(liga), local: nom(h), visitante: nom(a), gl: Number(h.score || 0), gv: Number(a.score || 0),
       estado: ev.status.type.state, detalle: ev.status.type.name || '', corto: ev.status.type.shortDetail || '', id: ev.id };
   });
 }
@@ -913,6 +951,7 @@ function renderAll(opts) {
 function renderTab(tab, opts) {
   if (tab === 'jugar') renderJugar(opts);
   else if (tab === 'jornada') renderJornada();
+  else if (tab === 'ligas') renderLigas();
   else if (tab === 'clasificacion') renderClasif();
   else if (tab === 'admin') renderAdmin(opts);
   updateSealBar();
@@ -929,7 +968,7 @@ function renderStatus() {
   el.innerHTML = `<span class="dot"></span> Actualizado ${esc(relTime(S.dataAt))} <button class="linkbtn" data-act="refresh" aria-label="Actualizar ahora">↻</button>`;
 }
 function go(tab) {
-  if (!['jugar', 'jornada', 'clasificacion', 'admin'].includes(tab)) tab = 'jugar';
+  if (!['jugar', 'jornada', 'ligas', 'clasificacion', 'admin'].includes(tab)) tab = 'jugar';
   S.tab = tab;
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
@@ -1035,6 +1074,7 @@ function formHTML(j) {
   const goalBubs = (side, sel) => GOALS.map(g => `<button class="bub gold ${sel === g ? 'on' : ''}" data-act="pleno" data-side="${side}" data-v="${g}" aria-label="Goles ${side === 'h' ? 'local' : 'visitante'}: ${g}">${g}</button>`).join('');
   return `
     <div class="card-head"><h2 style="margin:0">Tu quiniela</h2><span class="mono muted" style="font-size:12px">${S.me ? esc(S.me) : 'elige tu nombre ↑'}</span></div>
+    <p class="hint" style="margin:6px 0 0">Toca un partido <span class="tap-ico" aria-hidden="true">▾</span> para ver sus datos: clasificación, racha, cara a cara y % de LAE.</p>
     <div id="voteRows" style="margin-top:8px">${rows}
       <div class="pleno ${plenoMissing ? 'missing' : ''}" id="plenoBox">
         <div class="pleno-head"><span class="mnum gold">15</span><b>Pleno al 15</b><button class="linkbtn" data-act="ficha" data-m="15">${S.ficha === '15' ? 'ocultar datos ▴' : 'ver datos ▾'}</button><span class="muted" style="flex-basis:100%">goles de cada equipo (M = 3 o más)</span></div>
@@ -1124,7 +1164,7 @@ function equiposTap(num, home, away) {
   const pos = n => { const e = equipoEnTabla(n); return `<i class="tpos" data-eq="${esc(n)}">${e && e.pos ? e.pos + 'º' : ''}</i>`; };
   return `<span class="teams tap" data-act="ficha" data-m="${num}" role="button" aria-expanded="${abierta}" aria-label="Datos del partido ${num}">
     <span class="home">${esc(home)}${pos(home)}</span><span class="away">${esc(away)}${pos(away)}</span>
-    <span class="tchev">${abierta ? 'ocultar datos ▴' : ''}</span></span>`;
+</span>`;
 }
 const cuotaDec = ml => { ml = Number(ml); if (!ml) return null; return Math.round((ml > 0 ? 1 + ml / 100 : 1 + 100 / Math.abs(ml)) * 100) / 100; };
 const fechaCorta = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${MESES_C[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`; };
@@ -1890,6 +1930,116 @@ function renderClasif() {
 }
 
 /* ============================================================
+   PESTAÑA LIGAS: clasificación y partidos de la semana de cada liga,
+   marcando lo que está en la quiniela. Datos de ESPN, solo al abrirla.
+   ============================================================ */
+const LIGAS_TAB = [['esp.1', 'Primera'], ['esp.2', 'Segunda'], ['esp.w.1', 'Liga F']];
+const LIGA_SEM = {};   // liga → { at, eventos, cargando, error }
+// Fechas de la jornada a partir de su texto («5-8 diciembre 2026», «30 noviembre - 2 diciembre 2026», «6 diciembre 2026»).
+function fechasDeTexto(txt) {
+  const t = String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const mes = n => MESES.indexOf(n);
+  let m = t.match(/(\d{1,2})\s*(?:de\s+)?([a-z]+)?\s*(?:-|al|a)\s*(\d{1,2})\s*(?:de\s+)?([a-z]+)\s*(?:de\s+)?(\d{4})/), d1, m1, d2, m2, y;
+  if (m && mes(m[4]) !== -1 && (!m[2] || mes(m[2]) !== -1)) { d1 = +m[1]; d2 = +m[3]; m2 = mes(m[4]); m1 = m[2] ? mes(m[2]) : m2; y = +m[5]; }
+  else if ((m = t.match(/(\d{1,2})\s*(?:de\s+)?([a-z]+)\s*(?:de\s+)?(\d{4})/)) && mes(m[2]) !== -1) { d1 = d2 = +m[1]; m1 = m2 = mes(m[2]); y = +m[3]; }
+  else return null;
+  const ini = new Date(m1 > m2 ? y - 1 : y, m1, d1, 12), fin = new Date(y, m2, d2, 12);
+  if (isNaN(ini) || isNaN(fin) || fin < ini || fin - ini > 8 * 864e5) return null;
+  return [ini, fin];
+}
+// Días que se miran en Ligas: los de la jornada activa; si no se saben, de jueves a lunes alrededor de su domingo.
+function diasSemanaLiga() {
+  const jA = activeJ(), f = jA && typeof jA.fechas === 'string' ? fechasDeTexto(jA.fechas) : null;
+  if (f) return diasEntre(f[0].getTime(), f[1].getTime());
+  const j = jA, base = j && Number(j.createdTs) ? Number(j.createdTs) : Date.now();
+  const d = new Date(base); d.setHours(12, 0, 0, 0);
+  while (d.getDay() !== 0) d.setDate(d.getDate() + 1);
+  const ini = new Date(d.getTime()); ini.setDate(ini.getDate() - 3);
+  const fin = new Date(d.getTime()); fin.setDate(fin.getDate() + 1);
+  return diasEntre(ini.getTime(), fin.getTime());
+}
+function cargarLiga(liga, forzar) {
+  const L = LIGA_SEM[liga] = LIGA_SEM[liga] || {};
+  if (L.cargando || (!forzar && L.at && Date.now() - L.at < 60000)) return;
+  L.cargando = true;
+  const tareas = diasSemanaLiga().map(d => [liga, ymdLocal(d)]);
+  Promise.all([cargarTabla(liga).catch(() => null), espnDescargar(tareas, { fresco: !!forzar }).then(r => r.eventos)])
+    .then(([, ev]) => { L.eventos = ev.sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha)); L.at = Date.now(); L.error = null; }, e => { L.error = e.message || 'error'; })
+    .then(() => { L.cargando = false; if (S.tab === 'ligas' && S.liga === liga) renderLigas(); });
+}
+// Equipos de la quiniela activa → número de partido (por código de equipo de ESPN).
+function quinielaPorEquipo() {
+  const j = activeJ(), out = {};
+  if (!j) return out;
+  j.matches.map(m => [String(m.num), m.home, m.away]).concat([['15', j.pleno.home, j.pleno.away]]).forEach(([n, h, a]) => {
+    [h, a].forEach(x => { const e = equipoEnTabla(x); if (e) out[e.id] = n; });
+  });
+  return out;
+}
+const ZONA_CLASE = z => !z ? '' : /relegation|descenso/i.test(z.txt) ? 'z-baja' : /champions|promotion$|^ascenso/i.test(z.txt) ? 'z-arriba' : 'z-media';
+const ZONA_TXT = { 'Champions League': 'Champions', 'Europa League': 'Europa League', 'Conference League qualifying': 'Conference', 'Relegation': 'Descenso',
+  'Promotion': 'Ascenso', 'Promotion playoffs': 'Playoff de ascenso', 'Champions League group stage': 'Champions', 'Champions League qualifying': 'Previa Champions' };
+function renderLigas() {
+  const root = $('#tab-ligas');
+  if (!S.liga) S.liga = 'esp.1';
+  const liga = S.liga, L = LIGA_SEM[liga] || {}, T = TABLAS[liga], q = quinielaPorEquipo();
+  cargarLiga(liga);
+  const sel = `<div class="lg-sel" role="tablist">${LIGAS_TAB.map(([id, n]) => `<button class="lg-op ${id === liga ? 'on' : ''}" data-act="liga" data-l="${id}" role="tab" aria-selected="${id === liga}">${n}</button>`).join('')}</div>`;
+  // ----- Partidos de la semana -----
+  let partidos;
+  if (!L.eventos) partidos = L.error ? `<p class="hint">No se han podido cargar los partidos (${esc(L.error)}).</p>` : `<div class="sk"></div><div class="sk s"></div><div class="sk"></div>`;
+  else if (!L.eventos.length) partidos = `<p class="empty">No hay partidos de esta liga esta semana.</p>`;
+  else {
+    let dia = '', vivos = 0;
+    partidos = L.eventos.map(e => {
+      const d = new Date(e.fecha), cab = `${DIAS_C[d.getDay()]} ${d.getDate()} ${MESES_C[d.getMonth()]}`;
+      const enQ = q[e.idL] && q[e.idL] === q[e.idV] ? q[e.idL] : null;
+      const nj = noJugado(e), vivo = !nj && e.estado === 'in';
+      if (vivo) vivos++;
+      const hora = nj ? ({ Aplazado: 'Aplaz.', Cancelado: 'Canc.', Retrasado: 'Retras.' }[textoNoJugado(e)] || 'Susp.') : e.estado === 'pre' ? (e.horaOk === false ? '--:--' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`) : vivo ? (e.corto || 'vivo') : 'Final';
+      const marc = e.estado === 'pre' || nj ? '<span class="muted">-</span>' : `${e.gl}-${e.gv}`;
+      let h = '';
+      if (cab !== dia) { dia = cab; h += `<div class="lg-dia">${esc(cab)}</div>`; }
+      const cls = vivo ? 'in' : e.estado === 'post' && !nj ? 'post' : 'pre', elegido = S.ligaSel === e.id;
+      h += `<div class="lg-p ${cls} ${enQ ? 'q' : ''} ${elegido ? 'sel' : ''}" data-act="ligaPartido" data-ev="${esc(e.id)}" role="button" aria-pressed="${elegido}">
+        <span class="lg-h">${esc(hora)}</span><span class="lg-l">${esc(e.cortoL || e.local[0])}</span><span class="lg-m">${marc}</span><span class="lg-v">${esc(e.cortoV || e.visitante[0])}</span></div>`;
+      if (elegido) {
+        const pos = id => { const f = T && T.filas.find(x => x.id === id); return f ? `${esc(f.corto)} ${f.pos}º` : ''; };
+        h += `<div class="lg-info"><span>${[pos(e.idL), pos(e.idV)].filter(Boolean).join(' · ') || 'Sin clasificación'}${enQ ? ` · partido ${enQ} de la quiniela` : ''}</span><button class="linkbtn" data-act="ligaVer">ver en la tabla ↓</button></div>`;
+      }
+      return h;
+    }).join('');
+    partidos = `<div class="lg-ps">${partidos}</div>`;
+    if (vivos) partidos = `<p class="hint" style="margin:0 0 6px"><span style="color:var(--maroon);font-weight:700">● ${vivos} en juego</span> · se actualiza solo</p>` + partidos;
+  }
+  // ----- Clasificación -----
+  let tabla;
+  if (!T) tabla = `<div class="sk"></div><div class="sk s"></div><div class="sk"></div>`;
+  else {
+    const sel = (L.eventos || []).find(e => e.id === S.ligaSel), ids = sel ? [sel.idL, sel.idV] : [];
+    const forma = {};
+    (L.eventos || []).forEach(e => { if (e.formaL) forma[e.idL] = e.formaL; if (e.formaV) forma[e.idV] = e.formaV; });
+    const zonas = {};
+    const filas = T.filas.map(f => {
+      const zc = ZONA_CLASE(f.zona); if (f.zona) zonas[zc] = zonas[zc] || new Set(), zonas[zc].add(ZONA_TXT[f.zona.txt] || f.zona.txt);
+      const fm = (forma[f.id] || '').slice(-5).split('').map(x => ({ W: 'V', D: 'E', L: 'D' }[x])).filter(Boolean);
+      return `<tr class="${ids.includes(f.id) ? 'sel' : ''}"><td class="lg-pos ${zc}">${f.pos}</td>
+        <td class="lg-eq">${esc(f.corto)}</td>
+        <td class="num xl">${f.g}-${f.e}-${f.p}</td><td class="num">${f.pj}</td><td class="num">${f.gf - f.gc > 0 ? '+' : ''}${f.gf - f.gc}</td><td class="num"><b>${f.pts}</b></td>
+        <td class="lg-fm">${fm.map(x => `<i class="${x}"></i>`).join('')}</td></tr>`;
+    }).join('');
+    const ley = ['z-arriba', 'z-media', 'z-baja'].filter(z => zonas[z]).map(z => `<span><i class="lg-z ${z}"></i>${esc([...zonas[z]].join(' / '))}</span>`).join('');
+    tabla = `<table class="tbl lg-tabla"><thead><tr><th>#</th><th>Equipo</th><th class="num xl">G-E-P</th><th class="num">PJ</th><th class="num">DG</th><th class="num">Pts</th><th>Últ. 5</th></tr></thead><tbody>${filas}</tbody></table>
+      <div class="lg-ley">${ley}</div>`;
+  }
+  const dias = diasSemanaLiga(), d0 = dias[0], d1 = dias[dias.length - 1];
+  root.innerHTML = `<div class="card">${sel}</div>
+    <div class="card"><div class="card-head"><h2>Partidos</h2><span class="mono muted" style="font-size:12px">${d0.getMonth() === d1.getMonth() ? `${d0.getDate()}${d1 > d0 ? '-' + d1.getDate() : ''} ${MESES_C[d1.getMonth()]}` : `${d0.getDate()} ${MESES_C[d0.getMonth()]} - ${d1.getDate()} ${MESES_C[d1.getMonth()]}`}${L.at ? ' · ' + esc(relTime(L.at)) : ''} <button class="linkbtn" data-act="ligaRefresh" aria-label="Actualizar">↻</button></span></div>
+      <p class="hint"><span class="lg-muestra"></span> partidos de la quiniela. Toca uno para ver sus dos equipos en la clasificación.</p>${partidos}</div>
+    <div class="card"><div class="card-head"><h2>Clasificación</h2><span class="mono muted" style="font-size:12px">${esc(LIGA_NOMBRE[liga])}</span></div>${tabla}</div>`;
+}
+
+/* ============================================================
    PESTAÑA ADMIN
    ============================================================ */
 function renderAdmin(opts) {
@@ -2243,6 +2393,10 @@ const ACTIONS = {
   },
   pick: el => onPick(el.dataset.m, el.dataset.v),
   ficha: el => toggleFicha(String(el.dataset.m)),
+  liga: el => { S.liga = el.dataset.l; S.ligaSel = null; renderLigas(); },
+  ligaRefresh: () => cargarLiga(S.liga, true),
+  ligaPartido: el => { S.ligaSel = S.ligaSel === el.dataset.ev ? null : el.dataset.ev; renderLigas(); },
+  ligaVer: () => { const r = document.querySelector('#tab-ligas .lg-tabla tr.sel'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   pleno: el => onPleno(el.dataset.side, el.dataset.v),
   seal: () => seal(),
   csv: () => exportCsv(),
@@ -2382,6 +2536,7 @@ setInterval(() => {
   const edad = Date.now() - S.dataAt;
   if ((enJuego && edad > 2 * 60 * 1000) || edad > 10 * 60 * 1000) refresh({ quiet: true });
   if (S.tab === 'jornada') { const jv = J(S.jview); if (jv && liveAplica(jv)) loadLive(jv); }
+  if (S.tab === 'ligas' && S.liga && LIGA_SEM[S.liga] && (LIGA_SEM[S.liga].eventos || []).some(e => e.estado === 'in')) cargarLiga(S.liga);
 }, 30 * 1000);
 let ultimoAutoEspn = 0;
 setInterval(() => {   // modo automático: solo con Admin abierto y la casilla marcada
