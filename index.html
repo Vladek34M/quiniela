@@ -251,6 +251,44 @@
   .live-row.in .lt small::before{content:'● ';animation:pulse 1.2s ease-in-out infinite;}
   .live-sum{font-family:var(--font-mono);font-size:12.5px;margin:2px 0 8px;display:flex;gap:12px;flex-wrap:wrap;}
   .live-sum .vivo{color:var(--maroon);}
+  /* Ficha de datos de cada partido (pestaña Jugar) */
+  .teams.tap{cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .tpos{font-style:normal;font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);margin-left:5px;letter-spacing:.02em;}
+  .teams .tchev{font-family:var(--font-mono);font-size:10.5px;color:var(--maroon-deep);opacity:.75;margin-top:1px;}
+  .mrow.abierta{background:var(--cream-2);border-bottom-style:solid;}
+  .ficha{background:#f7eedf;border:1px solid rgba(122,46,46,.22);border-top:none;margin:0 0 10px;padding:12px 12px 10px;position:relative;border-radius:0 0 3px 3px;box-shadow:inset 0 6px 8px -8px rgba(43,38,32,.35);animation:fade .18s ease;}
+  .ficha::before{content:"";position:absolute;left:10px;right:10px;top:0;border-top:2px dashed rgba(122,46,46,.3);}
+  .fx-dos{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:start;gap:4px;margin-top:4px;}
+  .fx-eq{text-align:center;min-width:0;}
+  .fx-eq .nom{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fx-eq .fx-n{display:flex;justify-content:center;align-items:flex-start;font-family:var(--font-display);font-size:32px;line-height:1;color:var(--ink);margin:8px 0 4px;}
+  .fx-eq .fx-n .o{font-size:15px;line-height:1;margin:2px 0 0 2px;}
+  .fx-eq .pts{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);margin:1px 0 6px;}
+  .fx-vs{font-family:var(--font-display);font-size:13px;color:var(--brass-deep);text-align:center;padding-top:30px;}
+  .racha{display:inline-flex;gap:3px;}
+  .racha i{font-style:normal;font-family:var(--font-mono);font-weight:700;font-size:10.5px;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:2px;}
+  .racha .V{background:rgba(61,107,74,.18);color:var(--green-deep);}
+  .racha .E{background:rgba(43,38,32,.08);color:var(--ink-soft);box-shadow:inset 0 0 0 1px rgba(43,38,32,.25);}
+  .racha .D{background:rgba(122,46,46,.14);color:var(--maroon-deep);}
+  .fx-u5{font-family:var(--font-mono);font-size:10px;color:var(--ink-soft);letter-spacing:.04em;margin-bottom:3px;}
+  .fx-sec{border-top:1px dashed var(--line);margin-top:10px;padding-top:9px;}
+  .fx-tit{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--maroon-deep);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;}
+  .fx-tit span{letter-spacing:0;text-transform:none;color:var(--ink-soft);}
+  .fx-bar{display:flex;height:22px;border-radius:2px;overflow:hidden;font-family:var(--font-mono);font-size:11px;font-weight:700;margin-bottom:6px;}
+  .fx-bar span{display:flex;align-items:center;justify-content:center;white-space:nowrap;min-width:22px;}
+  .fx-bar .a{background:var(--ink);color:var(--cream);} .fx-bar .b{background:rgba(43,38,32,.14);color:var(--ink);} .fx-bar .c{background:var(--brass-deep);color:var(--cream);}
+  .fx-h2h{font-family:var(--font-mono);font-size:12px;line-height:1.5;}
+  .fx-h2h div{display:grid;grid-template-columns:48px minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;}
+  .fx-h2h .f{color:var(--ink-soft);font-size:11px;}
+  .fx-h2h .l{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .fx-h2h .v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fx-h2h .r{font-weight:700;background:rgba(43,38,32,.07);padding:0 5px;border-radius:2px;}
+  .fx-h2h .g{font-weight:700;}
+  .fx-cuo{display:flex;gap:6px;font-family:var(--font-mono);font-size:12px;align-items:center;flex-wrap:wrap;}
+  .fx-cuo b{display:inline-block;border:1.5px solid var(--ink);border-radius:3px;padding:1px 7px;min-width:52px;text-align:center;}
+  .fx-cuo b small{color:var(--ink-soft);font-weight:400;margin-right:4px;}
+  .fx-pie{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);margin:9px 0 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .fx-vacio{font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);margin:0;}
+  .pleno-head .linkbtn{margin-left:auto;font-size:11.5px;}
   /* Boleto real + directo en una sola tarjeta */
   .brow{grid-template-columns:26px minmax(0,1fr) auto auto;}
   .brow .teams small{font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -434,7 +472,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.8.0';
+const APP_VERSION = '2.9.0';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -932,6 +970,7 @@ function renderJugar(opts) {
       <div id="j-after">${afterHTML(j)}</div>`;
   }
   updateSealBar();
+  if (j.votacion === 'abierta') cargarTablasJornada(j);
 }
 function rondaText(r) {
   if (!r || !r.ultimo) return `Aún no hay turnos registrados.`;
@@ -970,22 +1009,207 @@ function formHTML(j) {
   }
   const v = S.vote, missing = v.tried;
   const rows = j.matches.map(m => `
-    <div class="mrow ${missing && !v.picks[m.num] ? 'missing' : ''}" data-row="${m.num}">
+    <div class="mrow ${missing && !v.picks[m.num] ? 'missing' : ''} ${S.ficha === String(m.num) ? 'abierta' : ''}" data-row="${m.num}">
       <span class="mnum">${m.num}</span>
-      <span class="teams"><span class="home">${esc(m.home)}</span><span class="away">${esc(m.away)}</span></span>
+      ${equiposTap(m.num, m.home, m.away)}
       <span class="bubs">${SIGNOS.map(s => `<button class="bub ${v.picks[m.num] === s ? 'on' : ''}" data-act="pick" data-m="${m.num}" data-v="${s}" aria-label="Partido ${m.num}: ${s}">${s}</button>`).join('')}</span>
-    </div>`).join('');
+    </div>${S.ficha === String(m.num) ? fichaHTML(String(m.num)) : ''}`).join('');
   const plenoMissing = missing && (!v.ph || !v.pa);
   const goalBubs = (side, sel) => GOALS.map(g => `<button class="bub gold ${sel === g ? 'on' : ''}" data-act="pleno" data-side="${side}" data-v="${g}" aria-label="Goles ${side === 'h' ? 'local' : 'visitante'}: ${g}">${g}</button>`).join('');
   return `
     <div class="card-head"><h2 style="margin:0">Tu quiniela</h2><span class="mono muted" style="font-size:12px">${S.me ? esc(S.me) : 'elige tu nombre ↑'}</span></div>
     <div id="voteRows" style="margin-top:8px">${rows}
       <div class="pleno ${plenoMissing ? 'missing' : ''}" id="plenoBox">
-        <div class="pleno-head"><span class="mnum gold">15</span><b>Pleno al 15</b><span class="muted">· goles de cada equipo (M = 3 o más)</span></div>
+        <div class="pleno-head"><span class="mnum gold">15</span><b>Pleno al 15</b><span class="muted">· goles de cada equipo (M = 3 o más)</span><button class="linkbtn" data-act="ficha" data-m="15">${S.ficha === '15' ? 'ocultar datos ▴' : 'ver datos ▾'}</button></div>
+        ${S.ficha === '15' ? fichaHTML('15') : ''}
         <div class="pleno-team"><span class="pname">${esc(j.pleno.home)}</span><span class="bubs">${goalBubs('h', v.ph)}</span></div>
         <div class="pleno-team"><span class="pname">${esc(j.pleno.away)}</span><span class="bubs">${goalBubs('a', v.pa)}</span></div>
       </div>
     </div>`;
+}
+/* ----- Ficha de datos de cada partido (pestaña Jugar) -----
+   Todo sale de ESPN y se pide desde el navegador, solo cuando hace falta:
+   · Las clasificaciones (2-3 consultas) al abrir Jugar; se recuerdan 3 horas en este móvil.
+   · Al abrir una ficha: el próximo partido del equipo (1 consulta) y la ficha del partido (1 consulta).
+   Si algo no está en ESPN, esa parte simplemente no sale. */
+const ESPN_V2 = 'https://site.api.espn.com/apis/v2/sports/soccer/';
+const LIGA_NOMBRE = { 'esp.1': 'Primera', 'esp.2': 'Segunda', 'esp.w.1': 'Liga F', 'esp.copa_del_rey': 'Copa del Rey', 'esp.copa_de_la_reina': 'Copa de la Reina' };
+const LS_TABLAS = 'qlt_tablas_v1';
+const TABLAS = (() => { const c = parseJSON(store.get(LS_TABLAS)); return (c && typeof c === 'object') ? c : {}; })();   // liga → { t, filas }
+const TABLAS_CARGANDO = {};
+const FICHA_DATOS = {};   // "jornada|num" → { t, cargando, d, error }
+const statNum = (e, n) => { const s = (e.stats || []).find(x => x.name === n); return s ? Number(s.value !== undefined ? s.value : s.displayValue) || 0 : 0; };
+function cargarTabla(liga) {
+  const T = TABLAS[liga];
+  if (T && Date.now() - T.t < 3 * 3600e3) return Promise.resolve(T);
+  if (TABLAS_CARGANDO[liga]) return TABLAS_CARGANDO[liga];
+  const p = fetch(ESPN_V2 + liga + '/standings').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(js => {
+    const g = (js.children && js.children[0]) || js;
+    const ent = (g.standings && g.standings.entries) || [];
+    if (!ent.length) throw new Error('sin clasificación');
+    const filas = ent.map(e => ({ id: String(e.team.id), nombres: [e.team.displayName, e.team.shortDisplayName, e.team.name, e.team.location].filter(Boolean),
+      corto: e.team.shortDisplayName || e.team.displayName, pos: statNum(e, 'rank'), pts: statNum(e, 'points'), pj: statNum(e, 'gamesPlayed'),
+      g: statNum(e, 'wins'), e: statNum(e, 'ties'), p: statNum(e, 'losses'), gf: statNum(e, 'pointsFor'), gc: statNum(e, 'pointsAgainst'),
+      zona: e.note ? { txt: e.note.description || '', color: e.note.color || '' } : null })).sort((a, b) => a.pos - b.pos);
+    TABLAS[liga] = { t: Date.now(), filas };
+    store.set(LS_TABLAS, JSON.stringify(TABLAS, (k, v) => k === 'toks' ? undefined : v));
+    return TABLAS[liga];
+  }).finally(() => { delete TABLAS_CARGANDO[liga]; });
+  TABLAS_CARGANDO[liga] = p;
+  return p;
+}
+const ligasDe = nombre => eqNorm(nombre).fem ? ['esp.w.1'] : ['esp.1', 'esp.2'];
+// Busca un equipo de la quiniela en las clasificaciones ya cargadas (mismo emparejado de nombres que para los marcadores).
+// Emparejado más estricto que el de los marcadores (aquí se compara un solo equipo, no la pareja):
+// palabras iguales, o una empieza como la otra (5+ letras), o una errata solo en nombres largos (7+ letras).
+// Así «Ceuta» no se confunde con «Celta», pero «Villareal» sí encuentra a «Villarreal».
+function tokTabla(a, b) {
+  if (a === b) return true;
+  if (a.length >= 5 && b.length >= 5 && (a.startsWith(b) || b.startsWith(a))) return true;
+  return a.length >= 7 && b.length >= 7 && tokIgual(a, b);
+}
+function simTabla(ta, tb) {
+  if (!ta.length || !tb.length) return 0;
+  const usados = new Set(); let m = 0;
+  ta.forEach(a => { const k = tb.findIndex((b, i) => !usados.has(i) && tokTabla(a, b)); if (k !== -1) { usados.add(k); m++; } });
+  return 2 * m / (ta.length + tb.length);
+}
+const MEMO_EQ = {};
+function equipoEnTabla(nombre) {
+  const ligas = ligasDe(nombre), clave = nombre + '|' + ligas.map(l => TABLAS[l] ? TABLAS[l].t : 0).join(',');
+  if (clave in MEMO_EQ) return MEMO_EQ[clave];
+  const q = eqNorm(nombre); let mejor = null;
+  ligas.forEach(l => {
+    const T = TABLAS[l]; if (!T) return;
+    T.filas.forEach(f => {
+      if (!f.toks) f.toks = f.nombres.map(n => eqNorm(n).toks);
+      const s = Math.max(...f.toks.map(t => simTabla(q.toks, t)));   // 0,6: «Zaragoza» = «Real Zaragoza»
+      if (s >= 0.6 && (!mejor || s > mejor.s)) mejor = { s, liga: l, f };
+    });
+  });
+  return (MEMO_EQ[clave] = mejor ? Object.assign({ liga: mejor.liga }, mejor.f) : null);
+}
+function cargarTablasJornada(j) {
+  const nombres = j.matches.map(m => [m.home, m.away]).concat([[j.pleno.home, j.pleno.away]]).flat();
+  const ligas = [...new Set(nombres.map(ligasDe).flat())];
+  return Promise.all(ligas.map(l => cargarTabla(l).catch(() => null))).then(() => pintarPosiciones());
+}
+function pintarPosiciones() {
+  document.querySelectorAll('.tpos[data-eq]').forEach(el => {
+    const e = equipoEnTabla(el.dataset.eq);
+    el.textContent = e && e.pos ? e.pos + 'º' : '';
+  });
+}
+function equiposTap(num, home, away) {
+  const abierta = S.ficha === String(num);
+  const pos = n => { const e = equipoEnTabla(n); return `<i class="tpos" data-eq="${esc(n)}">${e && e.pos ? e.pos + 'º' : ''}</i>`; };
+  return `<span class="teams tap" data-act="ficha" data-m="${num}" role="button" aria-expanded="${abierta}" aria-label="Datos del partido ${num}">
+    <span class="home">${esc(home)}${pos(home)}</span><span class="away">${esc(away)}${pos(away)}</span>
+    <span class="tchev">${abierta ? 'ocultar datos ▴' : ''}</span></span>`;
+}
+const cuotaDec = ml => { ml = Number(ml); if (!ml) return null; return Math.round((ml > 0 ? 1 + ml / 100 : 1 + 100 / Math.abs(ml)) * 100) / 100; };
+const fechaCorta = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${MESES_C[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`; };
+const jsonESPN = u => fetch(u).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+// Busca el partido entre los dos equipos en el calendario de uno de ellos (próximos y, si no, ya jugados).
+async function buscarPartido(eL, eV, home, away) {
+  const ligas = [eL ? eL.liga : eV.liga].concat(eqNorm(home).fem ? ['esp.copa_de_la_reina'] : ['esp.copa_del_rey']);
+  const base = eL || eV, otro = eL ? eV : eL, nomOtro = eL ? away : home;
+  for (const liga of [...new Set(ligas)]) {
+    for (const q of ['?fixture=true', '']) {
+      let js; try { js = await jsonESPN(ESPN_BASE + liga + '/teams/' + base.id + '/schedule' + q); } catch (e) { continue; }
+      const ev = (js.events || []).filter(e => {
+        const cs = (e.competitions && e.competitions[0] && e.competitions[0].competitors) || [];
+        return cs.some(c => otro ? String(c.id || (c.team && c.team.id)) === otro.id
+          : c.team && simTabla(eqNorm(nomOtro).toks, eqNorm(c.team.displayName).toks) >= 0.6);
+      }).sort((a, b) => Math.abs(Date.parse(a.date) - Date.now()) - Math.abs(Date.parse(b.date) - Date.now()))[0];
+      if (ev) return { liga, id: ev.id };
+    }
+  }
+  return null;
+}
+async function datosFicha(j, num) {
+  const m = num === '15' ? j.pleno : j.matches.find(x => String(x.num) === num);
+  await cargarTablasJornada(j);
+  if (![m.home, m.away].map(ligasDe).flat().some(l => TABLAS[l])) throw new Error('sin conexión con ESPN');
+  const eL = equipoEnTabla(m.home), eV = equipoEnTabla(m.away);
+  if (!eL && !eV) return null;
+  const eq = (e, nombre) => ({ nombre: shortTeam(nombre), id: e ? e.id : null, pos: e ? e.pos : null, pts: e ? e.pts : null, pj: e ? e.pj : null, liga: e ? e.liga : null, forma: [] });
+  const d = { liga: '', local: eq(eL, m.home), visit: eq(eV, m.away), h2h: null, cuotas: null, lae: null, at: Date.now() };
+  const ligaL = eL && eL.liga, ligaV = eV && eV.liga;
+  d.liga = ligaL && ligaV && ligaL !== ligaV ? `${LIGA_NOMBRE[ligaL]} – ${LIGA_NOMBRE[ligaV]}` : LIGA_NOMBRE[ligaL || ligaV];
+  const p = await buscarPartido(eL, eV, m.home, m.away).catch(() => null);
+  if (!p) return d;
+  if (p.liga.indexOf('copa') !== -1) d.liga = LIGA_NOMBRE[p.liga] || d.liga;
+  let sm; try { sm = await jsonESPN(ESPN_BASE + p.liga + '/summary?event=' + p.id); } catch (e) { return d; }
+  const lado = id => id && d.local.id === String(id) ? d.local : id && d.visit.id === String(id) ? d.visit : null;
+  (sm.lastFiveGames || []).forEach(t => {
+    const x = lado(t.team && t.team.id) || ((t.team && simTabla(eqNorm(m.home).toks, eqNorm(t.team.displayName).toks) >= 0.6) ? d.local : (t.team && simTabla(eqNorm(m.away).toks, eqNorm(t.team.displayName).toks) >= 0.6) ? d.visit : null);
+    if (x) x.forma = (t.events || []).map(e => ({ W: 'V', D: 'E', L: 'D' }[e.gameResult])).filter(Boolean).slice(-5);
+  });
+  const serie = (sm.seasonseries || [])[0];
+  d.h2h = ((serie && serie.events) || []).filter(e => (e.status || (e.statusType && e.statusType.state)) === 'post' || (e.statusType && e.statusType.completed))
+    .slice(0, 5).map(e => {
+      const cs = e.competitors || [], ch = cs.find(c => c.homeAway === 'home') || cs[0], ca = cs.find(c => c.homeAway === 'away') || cs[1];
+      const nom = c => { const x = lado(c.team && c.team.id); return x ? x.nombre : (c.team && (c.team.shortDisplayName || c.team.displayName)) || '?'; };
+      const gl = Number(ch.score), gv = Number(ca.score), gana = gl === gv ? null : (gl > gv ? ch : ca);
+      const ganaLado = gana ? lado(gana.team && gana.team.id) : null;
+      return { fecha: fechaCorta(e.date), l: nom(ch), v: nom(ca), gl, gv, gana: ganaLado === d.local ? 'L' : ganaLado === d.visit ? 'V' : gana ? '?' : null };
+    });
+  const o = (sm.pickcenter || [])[0];
+  if (o && o.homeTeamOdds && o.awayTeamOdds && o.drawOdds) {
+    const c1 = cuotaDec(o.homeTeamOdds.moneyLine), cx = cuotaDec(o.drawOdds.moneyLine), c2 = cuotaDec(o.awayTeamOdds.moneyLine);
+    // ESPN puede tener el partido con local y visitante al revés que la quiniela
+    const alReves = d.local.id && sm.header && sm.header.competitions && (sm.header.competitions[0].competitors || []).some(c => c.homeAway === 'away' && String(c.id) === d.local.id);
+    if (c1 && cx && c2) d.cuotas = alReves ? { '1': c2, X: cx, '2': c1 } : { '1': c1, X: cx, '2': c2 };
+  }
+  return d;
+}
+function pedirFicha(num) {
+  const j = activeJ(); if (!j) return;
+  const k = j.id + '|' + num, F = FICHA_DATOS[k];
+  if (F && (F.cargando || (F.d !== undefined && Date.now() - F.t < 30 * 60000))) return;
+  FICHA_DATOS[k] = { t: Date.now(), cargando: true };
+  datosFicha(j, num).then(d => { FICHA_DATOS[k] = { t: Date.now(), d }; }, e => { FICHA_DATOS[k] = { t: Date.now(), error: e.message || 'error' }; })
+    .then(() => { const el = document.querySelector(`.ficha[data-ficha="${num}"]`); if (el && S.ficha === num) el.outerHTML = fichaHTML(num); pintarPosiciones(); });
+}
+function fichaHTML(num) {
+  const j = activeJ(), F = j && FICHA_DATOS[j.id + '|' + num];
+  const caja = x => `<div class="ficha" data-ficha="${num}">${x}</div>`;
+  if (!F || F.cargando) return caja(`<p class="fx-vacio">Buscando datos en ESPN…</p><div class="sk"></div><div class="sk s"></div>`);
+  if (F.error) return caja(`<p class="fx-vacio">No se han podido cargar los datos (${esc(F.error)}). Ciérrala y ábrela otra vez para reintentar.</p>`);
+  const d = F.d;
+  if (!d) return caja(`<p class="fx-vacio">ESPN no tiene datos de estos equipos.</p>`);
+  const eq = t => `<div class="fx-eq"><div class="nom">${esc(t.nombre)}</div>${t.pos ? `<div class="fx-n">${t.pos}<span class="o">º</span></div>
+    <div class="pts">${t.pts} pts · ${d.local.liga && d.visit.liga && d.local.liga !== d.visit.liga ? LIGA_NOMBRE[t.liga] : t.pj + ' PJ'}</div>` : `<div class="fx-n">–</div><div class="pts">sin clasificación</div>`}${t.forma.length ? `<div class="fx-u5">últimos ${t.forma.length} partidos</div><div class="racha">${t.forma.map(x => `<i class="${x}">${x}</i>`).join('')}</div>` : ''}</div>`;
+  let h = `<div class="fx-tit" style="margin:0">${esc(d.liga || '')}<span>clasificación</span></div>
+    <div class="fx-dos">${eq(d.local)}<div class="fx-vs">vs</div>${eq(d.visit)}</div>`;
+  if (d.h2h) {
+    h += `<div class="fx-sec"><div class="fx-tit">Cara a cara<span>${d.h2h.length ? 'últimos ' + d.h2h.length : ''}</span></div>`;
+    if (!d.h2h.length) h += `<p class="fx-vacio">No se han enfrentado en los últimos años.</p>`;
+    else {
+      const gl = d.h2h.filter(p => p.gana === 'L').length, em = d.h2h.filter(p => !p.gana).length, gv = d.h2h.filter(p => p.gana === 'V').length, t = gl + em + gv || 1;
+      const w = n => `${Math.max(n / t * 100, n ? 14 : 0)}%`;
+      h += `<div class="fx-bar" title="${gl} ${esc(d.local.nombre)} · ${em} empates · ${gv} ${esc(d.visit.nombre)}">${gl ? `<span class="a" style="width:${w(gl)}">${gl}</span>` : ''}${em ? `<span class="b" style="width:${w(em)}">${em}</span>` : ''}${gv ? `<span class="c" style="width:${w(gv)}">${gv}</span>` : ''}</div>
+        <div class="fx-h2h">${d.h2h.map(p => `<div><span class="f">${esc(p.fecha)}</span><span class="l ${p.gl > p.gv ? 'g' : ''}">${esc(p.l)}</span><span class="r">${p.gl}-${p.gv}</span><span class="v ${p.gv > p.gl ? 'g' : ''}">${esc(p.v)}</span></div>`).join('')}</div>`;
+    }
+    h += `</div>`;
+  }
+  if (d.lae || d.cuotas) {
+    h += `<div class="fx-sec"><div class="fx-tit">${d.lae ? '% de votos en LAE' : 'Cuotas'}<span>${d.lae ? 'toda España' : ''}</span></div>`;
+    if (d.lae) h += `<div class="fx-bar"><span class="a" style="width:${d.lae['1']}%">1 · ${d.lae['1']}%</span><span class="b" style="width:${d.lae.X}%">X · ${d.lae.X}%</span><span class="c" style="width:${d.lae['2']}%">2 · ${d.lae['2']}%</span></div>`;
+    if (d.cuotas) h += `<div class="fx-cuo">${d.lae ? '<span class="muted" style="font-size:11px">Cuotas</span>' : ''}${['1', 'X', '2'].map(k => `<b><small>${k}</small>${d.cuotas[k].toFixed(2).replace('.', ',')}</b>`).join('')}</div>`;
+    h += `</div>`;
+  }
+  h += `<p class="fx-pie"><span>Datos: ESPN${d.lae ? ' · Mundo Deportivo' : ''}</span><span>${esc(relTime(d.at))}</span></p>`;
+  return caja(h);
+}
+function toggleFicha(num) {
+  const j = activeJ(); if (!j) return;
+  S.ficha = S.ficha === num ? null : num;
+  if (S.ficha) pedirFicha(num);
+  $('#j-form').innerHTML = formHTML(j);
+  const fila = num === '15' ? $('#plenoBox') : document.querySelector(`.mrow[data-row="${num}"]`);
+  if (S.ficha && fila) { const r = fila.getBoundingClientRect(); if (r.top < 60) fila.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 function readonlyPicks(j, e) {
   return j.matches.map(m => `<div class="mrow"><span class="mnum">${m.num}</span><span class="teams"><span>${esc(m.home)}</span><span class="away">${esc(m.away)}</span></span><span class="rtag">${esc(e.picks[m.num] || '-')}</span></div>`).join('')
@@ -1954,6 +2178,7 @@ const ACTIONS = {
     renderJugar();
   },
   pick: el => onPick(el.dataset.m, el.dataset.v),
+  ficha: el => toggleFicha(String(el.dataset.m)),
   pleno: el => onPleno(el.dataset.side, el.dataset.v),
   seal: () => seal(),
   csv: () => exportCsv(),
