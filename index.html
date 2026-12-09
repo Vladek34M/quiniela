@@ -187,6 +187,20 @@
   .hist{opacity:.6;font-size:9.5px;margin-left:4px;}
   .sub2{font-size:11px;color:var(--ink-soft);margin-top:2px;}
   .tbl tr.ref td{color:var(--ink-soft);border-top:1.5px solid var(--line);}
+  /* «Si el boleto fuera tuyo»: cuadro por jornadas (2.11.1) */
+  .grid.bt{--lblw:92px;}
+  .grid.bt .c-lbl small{display:block;font-family:var(--font-mono);font-size:10px;color:var(--ink-soft);white-space:nowrap;}
+  .grid.bt td.bt-c{cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .grid.bt td.premio, .bt-ley.premio{background:rgba(168,130,60,.24);color:var(--brass-deep);font-weight:700;}
+  .grid.bt td.p14{background:var(--brass-deep);color:var(--cream);}
+  .grid.bt td.mejor, .bt-ley.mejor{color:var(--green-deep);font-weight:700;text-decoration:underline;text-underline-offset:3px;}
+  .grid.bt td.p14.mejor{color:var(--cream);}
+  .grid.bt td.simple, .bt-ley.simple{font-style:italic;opacity:.7;}
+  .grid.bt td.sel{box-shadow:inset 0 0 0 2.5px var(--ink);}
+  .grid.bt td.c-2.bt-c{font-weight:700;}
+  .bt-ley{display:inline-block;font-family:var(--font-mono);font-size:11.5px;padding:0 5px;border-radius:2px;border:1px solid var(--line);}
+  .bt-det{margin-top:12px;padding:12px 10px;border:1.5px solid var(--ink);border-radius:2px;background:rgba(255,255,255,.3);}
+  @media (max-width:640px){ .grid.bt{--lblw:78px;} }
   /* ClaudIA (fuera de concurso) */
   .tbl tr.ia td{background:rgba(43,38,32,.045);color:var(--ink-soft);font-style:italic;}
   .tbl tr.ia td b{color:var(--ink);font-style:normal;}
@@ -554,7 +568,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.11.0';
+const APP_VERSION = '2.11.1';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -854,7 +868,7 @@ const S = {
   me: '', showNames: false, showMv: false,
   vote: { jid: null, picks: {}, ph: null, pa: null, dirty: false, sending: false, tried: false },
   op: { jid: null, d: [{ num: '', signos: '' }, { num: '', signos: '' }], t: '', dirty: false, sending: false },
-  jview: null,
+  jview: null, btVer: null,
   admin: { pw: null, open: { estado: true, res: true }, res: null, comb: null, msgs: {}, backup: null },
   timings: []
 };
@@ -1787,28 +1801,84 @@ function aciertosBoleto(j, picks, op) {
   j.matches.forEach(m => { const real = j.resultado.picks[m.num]; if (!real) return; decididos++; if (marcasDe(picks, op, m.num).includes(real)) aciertos++; });
   return { aciertos, decididos };
 }
-function rankingBoletos(d) {
+// ¿Acertó el pleno con su propio pronóstico? (para la ⭐ de los 14)
+const plenoAcertado = (j, ph, pa) => !!(j.resultado.plenoHome && j.resultado.plenoAway) && ph === j.resultado.plenoHome && pa === j.resultado.plenoAway;
+// Cuadro por jornadas (2.11.1): una fila por jornada (desde la primera con propuestas), una casilla por persona.
+function boletosPorJornada(d) {
   const conProp = d.jornadas.filter(j => (j.opiniones || []).length).sort((a, b) => a.numero - b.numero);
   if (!conProp.length) return null;
-  const desde = conProp[0];   // cuenta desde la primera jornada en la que alguien propuso
-  const js = d.jornadas.filter(j => Number(j.numero) >= Number(desde.numero) && j.estado.decididos > 0);
-  const acc = {}, real = { aciertos: 0, decididos: 0, jornadas: 0 }, ia = { aciertos: 0, decididos: 0, jornadas: 0 };
-  js.forEach(j => {
-    const fin = j.estado.decididos === j.matches.length;
-    const filas = j.entries.map(e => { const op = (j.opiniones || []).find(o => o.name === e.name); return Object.assign({ name: e.name, prop: !!op }, aciertosBoleto(j, e.picks, op)); });
-    const max = Math.max(0, ...filas.map(f => f.aciertos));
-    filas.forEach(f => {
-      const a = acc[f.name] = acc[f.name] || { name: f.name, aciertos: 0, decididos: 0, jornadas: 0, conProp: 0, mejor: 0 };
-      a.aciertos += f.aciertos; a.decididos += f.decididos; a.jornadas++;
-      if (f.prop) a.conProp++;
-      if (fin && f.aciertos === max) a.mejor++;
+  const desde = conProp[0];
+  const filas = d.jornadas.filter(j => Number(j.numero) >= Number(desde.numero) && j.estado.decididos > 0)
+    .sort((a, b) => b.numero - a.numero).map(j => {
+      const celdas = {};
+      j.entries.forEach(e => {
+        const op = (j.opiniones || []).find(o => o.name === e.name);
+        celdas[e.name] = Object.assign({ prop: !!op, pleno: plenoAcertado(j, e.plenoHome, e.plenoAway) }, aciertosBoleto(j, e.picks, op));
+      });
+      const ci = j.combiInfo;
+      const real = ci.tieneCombinacion ? { aciertos: ci.aciertos, decididos: ci.decididos, prop: true, pleno: !!ci.plenoOk } : null;
+      const c = iaVisible(j) ? iaDe(j) : null;
+      const ia = c ? Object.assign({ prop: true, pleno: plenoAcertado(j, c.plenoHome, c.plenoAway) }, aciertosBoleto(j, c.picks, c)) : null;
+      return { j, celdas, real, ia };
     });
-    if (j.combiInfo.tieneCombinacion) { real.aciertos += j.combiInfo.aciertos; real.decididos += j.combiInfo.decididos; real.jornadas++; }
-    const c = iaVisible(j) ? iaDe(j) : null;
-    if (c) { const r = aciertosBoleto(j, c.picks, c); ia.aciertos += r.aciertos; ia.decididos += r.decididos; ia.jornadas++; }
+  return { desde, filas };
+}
+// Total de la temporada contando dobles y triple (columna «Con D/T» de la clasificación general).
+// Mismos partidos que «Aciertos»: en las jornadas sin propuesta cuenta el voto a secas.
+function totalesConDT(d) {
+  const t = {};
+  d.jornadas.forEach(j => {
+    if (!j.estado.decididos) return;
+    j.entries.forEach(e => {
+      const op = (j.opiniones || []).find(o => o.name === e.name), r = aciertosBoleto(j, e.picks, op);
+      const x = t[e.name] = t[e.name] || { aciertos: 0, decididos: 0 };
+      x.aciertos += r.aciertos; x.decididos += r.decididos;
+    });
   });
-  const filas = Object.values(acc).sort((a, b) => b.aciertos - a.aciertos || pct(b.aciertos, b.decididos) - pct(a.aciertos, a.decididos));
-  return { desde, filas, real, ia };
+  return t;
+}
+// Al tocar una casilla: el boleto de esa persona (o el real, o el de ClaudIA) en esa jornada.
+function detalleBoletoHTML(clave) {
+  const k = String(clave || ''), i = k.indexOf('|'), jid = k.slice(0, i), quien = k.slice(i + 1);
+  const j = J(jid); if (!j) return '';
+  let marcas, voto = () => null, ph, pa, titulo, sub;
+  if (quien === '__real') {
+    const c = j.combinacion; if (!j.combiInfo.tieneCombinacion) return '';
+    marcas = n => (c.marcados[n] || []).slice(); ph = c.plenoHome; pa = c.plenoAway;
+    titulo = 'Boleto real'; sub = 'el que se echó' + (j.turno ? ' · lo echó ' + esc(j.turno) : '');
+  } else if (quien === IA_NOMBRE) {
+    const c = iaVisible(j) ? iaDe(j) : null; if (!c) return '';
+    marcas = n => marcasDe(c.picks, c, n); voto = n => c.picks[n]; ph = c.plenoHome; pa = c.plenoAway;
+    titulo = '🤖 Boleto de ClaudIA'; sub = 'fuera de concurso';
+  } else {
+    const e = entryOf(j, quien); if (!e) return '';
+    const op = (j.opiniones || []).find(o => o.name === quien);
+    marcas = n => marcasDe(e.picks, op, n); voto = n => e.picks[n]; ph = e.plenoHome; pa = e.plenoAway;
+    titulo = 'Boleto de ' + esc(quien);
+    sub = op ? `su voto con ${op.dobles.slice().sort((a, b) => a.num - b.num).map(x => `<span class="chip">D${x.num} · ${esc(x.signos)}</span>`).join('')}${op.triple ? `<span class="chip t">T${op.triple}</span>` : ''}` : 'sin dobles ni triple: va a simple';
+  }
+  let a = 0, dd = 0;
+  const filas = j.matches.map(m => {
+    const n = Number(m.num), mk = marcas(n), r = j.resultado.picks[m.num], v = voto(n);
+    if (r) { dd++; if (mk.includes(r)) a++; }
+    const cls = !r ? '' : !mk.includes(r) ? 'miss' : (v && v !== r ? 'salva' : 'hit');
+    const tipo = mk.length === 3 ? 'triple' : mk.length === 2 ? 'doble' : '';
+    return `<div class="ia-row ${cls}"><span class="mnum">${m.num}</span>
+      <span class="ia-t"><span class="ia-eq">${esc(shortTeam(m.home))} – ${esc(shortTeam(m.away))}</span></span>
+      <span class="ia-s"><b>${esc(mk.join('') || '-')}</b>${tipo ? `<i>${tipo}</i>` : ''}${r ? `<em>sale ${esc(r)}</em>` : ''}</span></div>`;
+  }).join('');
+  const pr = j.resultado.plenoHome && j.resultado.plenoAway ? j.resultado.plenoHome + '-' + j.resultado.plenoAway : '';
+  const pOk = plenoAcertado(j, ph, pa);
+  const plenoFila = `<div class="ia-row ${pr ? (pOk ? 'hit' : 'miss') : ''}"><span class="mnum gold">15</span>
+      <span class="ia-t"><span class="ia-eq">${esc(shortTeam(j.pleno.home))} – ${esc(shortTeam(j.pleno.away))}</span></span>
+      <span class="ia-s"><b>${esc((ph || '-') + '-' + (pa || '-'))}</b>${pr ? `<em>sale ${esc(pr)}</em>` : ''}</span></div>`;
+  return `<div class="bt-det">
+      <div class="card-head"><h3 style="margin:0">${titulo} · ${esc(shortLabel(j.label))}</h3><button class="linkbtn" data-act="btCerrar">cerrar ✕</button></div>
+      <p class="hint" style="margin:4px 0 6px">${sub}</p>
+      <div class="live-sum"><span>Aciertos <b>${a}/${dd}</b>${a >= 10 ? ' · habría premio' : ''}${a === 14 ? ' 🏆' : ''}</span><span>Pleno <b>${pr ? (pOk ? '✅' : '❌') : 'pendiente'}</b></span></div>
+      <div class="ia-list">${filas}${plenoFila}</div>
+      <p class="hint" style="margin:8px 0 0">Verde = acierta con su voto · dorado = lo salva el doble o el triple · rojo = fallo.</p>
+    </div>`;
 }
 // ClaudIA contra cada uno, solo en las jornadas en las que ya se ve su predicción.
 function iaComparativa(d) {
@@ -2106,12 +2176,14 @@ function renderClasif() {
     else if (ci.totalOcho > 0) a8 = `${ci.totalOcho}/8 eleg.`;
     return `<tr><td>${esc(j.label)}</td><td class="num">${ci.aciertos}/${ci.decididos}</td><td class="num">${a8}</td><td class="num">${!ci.plenoDecidido ? '·' : (ci.plenoOk ? '✅' : '—')}</td><td class="num">${j.id in premioDe ? `<b class="ok-txt">${premioDe[j.id].toFixed(2)} €</b>` : '<span class="muted">·</span>'}</td></tr>`;
   }).join('');
+  const bj = boletosPorJornada(d), hayProp = !!bj, conDT = hayProp ? totalesConDT(d) : {};
   const clasRows = c.clasificacion.map((r, i) => `
     <tr class="${r.name === S.me ? 'me' : ''}"><td style="width:28px"><span class="pos">${i + 1}</span></td>
       <td>${esc(r.name)}<div class="sub">${r.jornadas} jorn. · mejor ${r.mejor ? `${r.mejor.aciertos} (${esc(shortLabel(r.mejor.label))})` : '-'} · peor ${peores[r.name] ? `${peores[r.name].aciertos} (${esc(shortLabel(peores[r.name].label))})` : '-'}</div></td>
       <td class="num xl">${r.jornadas}</td>
       <td class="num"><b>${r.aciertos}</b>/${r.decididos}</td>
       <td class="num">${r.decididos ? Math.round(r.aciertos / r.decididos * 100) : 0}%</td>
+      ${hayProp ? `<td class="num">${conDT[r.name] ? `<b>${conDT[r.name].aciertos}</b><span class="xl">/${conDT[r.name].decididos}</span>` : '-'}</td>` : ''}
       <td class="num">${r.plenos}</td>
       <td class="xl">${r.mejor ? `${r.mejor.aciertos} (${esc(r.mejor.label)})` : '-'}</td>
       <td class="xl">${peores[r.name] ? `${peores[r.name].aciertos} (${esc(peores[r.name].label)})` : '-'}</td></tr>`).join('');
@@ -2124,17 +2196,26 @@ function renderClasif() {
   const r = c.rachaIndividual;
   const fold = (id, title, body) => `<details class="card fold" data-fold="${id}" ${S.admin.open[id] ? 'open' : ''}><summary><h2>${title}</h2></summary><div class="fold-body">${body}</div></details>`;
   let boletoTuyo = '', contraIA = '';
-  const rb = rankingBoletos(d);
-  if (rb) {
-    const fila = (pos, nombre, sub, a, dd, mejor, cls) => `<tr class="${cls || ''}"><td style="width:28px">${pos}</td><td>${nombre}<div class="sub2">${sub}</div></td>
-      <td class="num"><b>${a}</b>/${dd}</td><td class="num">${pct(a, dd)}%</td><td class="num">${mejor}</td></tr>`;
-    const filas = rb.filas.map((x, i) => fila(`<span class="pos">${i + 1}</span>`, esc(x.name), `${x.jornadas} jorn. · propuso en ${x.conProp}`, x.aciertos, x.decididos, x.mejor || '·', x.name === S.me ? 'me' : '')).join('')
-      + (rb.real.jornadas ? fila('', 'Boleto real', `${rb.real.jornadas} jorn. · el que se echó`, rb.real.aciertos, rb.real.decididos, '·', 'ref') : '')
-      + (rb.ia.jornadas ? fila('<span class="pos ia">🤖</span>', 'ClaudIA', `fuera de concurso · ${rb.ia.jornadas} jorn.`, rb.ia.aciertos, rb.ia.decididos, '·', 'ia') : '');
+  if (bj) {
+    const gente = d.participantes, conIA = bj.filas.some(f => f.ia);
+    const celda = (x, real, clave, extra) => {
+      if (!x) return `<td class="${extra || ''}"><span class="muted">·</span></td>`;
+      const cls = ['bt-c', extra || '', x.aciertos >= 10 ? 'premio' : '', x.aciertos === 14 ? 'p14' : '',
+        real && x.aciertos > real.aciertos ? 'mejor' : '', x.prop ? '' : 'simple', S.btVer === clave ? 'sel' : ''].join(' ');
+      return `<td class="${cls}" data-act="btVer" data-k="${esc(clave)}">${x.aciertos === 14 ? '🏆' : ''}${x.aciertos}${x.aciertos === 14 && x.pleno ? '⭐' : ''}</td>`;
+    };
+    const filas = bj.filas.map(f => {
+      const j = f.j, enJuego = j.estado.decididos < j.matches.length;
+      return `<tr><td class="c-lbl"><b>${esc(shortLabel(j.label))}</b><small>${enJuego ? `${j.estado.decididos} de ${j.matches.length}` : 'terminada'}</small></td>`
+        + (f.real ? celda(f.real, null, j.id + '|__real', 'c-2') : `<td class="c-2"><span class="muted">·</span></td>`)
+        + gente.map(n => celda(f.celdas[n], f.real, j.id + '|' + n, n === S.me ? 'me' : '')).join('')
+        + (conIA ? celda(f.ia, f.real, j.id + '|' + IA_NOMBRE, 'ia') : '') + '</tr>';
+    }).join('');
     boletoTuyo = fold('boletoTuyo', 'Si el boleto fuera tuyo', `
-      <p class="hint">Lo que habría acertado el boleto si se hubiera hecho caso entero a cada uno: su voto, con sus 2 dobles y su triple. Cuenta desde la ${esc(rb.desde.label)}, la primera con propuestas. Si alguien no propuso, esa jornada va a simple. El pleno no cambia (está en la clasificación general). Solo informativo.</p>
-      ${rb.filas.length ? `<table class="tbl"><thead><tr><th>#</th><th>Jugador</th><th class="num">Aciertos</th><th class="num">%</th><th class="num">Mejor</th></tr></thead><tbody>${filas}</tbody></table>
-      <p class="hint" style="margin:8px 0 0">Mejor = jornadas terminadas en las que su boleto habría sido el que más acertaba de la peña (los empates cuentan para todos).</p>` : '<p class="empty">Todavía no hay resultados.</p>'}`);
+      <p class="hint">Cuántos aciertos habría tenido el boleto, jornada a jornada, si se hubiera echado el de cada uno: su voto con sus 2 dobles y su triple. Desde la ${esc(bj.desde.label)}, la primera con propuestas. Solo informativo.</p>
+      <div class="grid-wrap"><table class="grid bt"><thead><tr><th class="c-lbl">Jornada</th><th class="c-2">Real</th>${gente.map(n => `<th class="${n === S.me ? 'me' : ''}">${esc(n)}</th>`).join('')}${conIA ? '<th class="ia">🤖 ClaudIA</th>' : ''}</tr></thead><tbody>${filas}</tbody></table></div>
+      <p class="hint" style="margin:8px 0 0"><span class="bt-ley premio">12</span> 10 o más: habría premio · 🏆 los 14 (⭐ y además el pleno) · <span class="bt-ley mejor">12</span> mejor que el boleto real · <span class="bt-ley simple">9</span> sin propuesta (a simple) · <span class="muted">·</span> no votó. <b>Toca una casilla</b> para ver ese boleto.</p>
+      <div id="btDet">${S.btVer ? detalleBoletoHTML(S.btVer) : ''}</div>`);
   }
   const ci = iaComparativa(d);
   if (ci) {
@@ -2153,8 +2234,8 @@ function renderClasif() {
       ${conCombi.length ? `<table class="tbl"><thead><tr><th>Jornada</th><th class="num">Aciertos</th><th class="num">Acierta8</th><th class="num">Pleno</th><th class="num">Premios</th></tr></thead><tbody>${combiRows}</tbody></table>` : '<p class="empty">Aún no hay ningún boleto real registrado.</p>'}
     </div>
     <div class="card"><h2>Clasificación general</h2>
-      <p class="hint">Voto individual, solo partidos ya decididos. El pleno va aparte. La peor jornada solo cuenta jornadas terminadas.</p>
-      ${c.clasificacion.length ? `<table class="tbl"><thead><tr><th>#</th><th>Jugador</th><th class="num xl">Jorn.</th><th class="num">Aciertos</th><th class="num">%</th><th class="num">Plenos</th><th class="xl">Mejor</th><th class="xl">Peor</th></tr></thead><tbody>${clasRows}</tbody></table>` : '<p class="empty">Todavía no hay resultados.</p>'}
+      <p class="hint">Voto individual, solo partidos ya decididos. El pleno va aparte. La peor jornada solo cuenta jornadas terminadas.${hayProp ? ` <b>Con D/T</b>: los mismos partidos contando sus dobles y su triple (desde la ${esc(bj.desde.label)}; antes, su voto). No cambia el orden.` : ''}</p>
+      ${c.clasificacion.length ? `<table class="tbl"><thead><tr><th>#</th><th>Jugador</th><th class="num xl">Jorn.</th><th class="num">Aciertos</th><th class="num">%</th>${hayProp ? '<th class="num">Con D/T</th>' : ''}<th class="num">Plenos</th><th class="xl">Mejor</th><th class="xl">Peor</th></tr></thead><tbody>${clasRows}</tbody></table>` : '<p class="empty">Todavía no hay resultados.</p>'}
     </div>
     ${boletoTuyo}${contraIA}
     <div class="card"><h2>Medallero</h2>
@@ -2650,6 +2731,15 @@ const ACTIONS = {
   installNow: () => { if (!installPrompt) return; installPrompt.prompt(); installPrompt.userChoice.then(() => { installPrompt = null; const el = $('#j-install'); if (el) el.innerHTML = installHTML(); }); },
   installNo: () => { store.set('qlt_install_no', '1'); const el = $('#j-install'); if (el) el.innerHTML = ''; },
   opSig: el => { const j = activeJ(); const o = opinionState(j); o.d[+el.dataset.i].signos = el.dataset.v; o.dirty = true; rerenderOpinion(); },
+  btVer: el => {
+    S.btVer = S.btVer === el.dataset.k ? null : el.dataset.k;
+    document.querySelectorAll('.grid.bt td.sel').forEach(x => x.classList.remove('sel'));
+    if (S.btVer) el.classList.add('sel');
+    const det = $('#btDet'); if (!det) return;
+    det.innerHTML = S.btVer ? detalleBoletoHTML(S.btVer) : '';
+    if (S.btVer) setTimeout(() => det.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30);
+  },
+  btCerrar: () => { S.btVer = null; document.querySelectorAll('.grid.bt td.sel').forEach(x => x.classList.remove('sel')); const det = $('#btDet'); if (det) det.innerHTML = ''; },
   jstep: el => { const list = S.data.jornadas; const i = list.findIndex(j => j.id === S.jview) + Number(el.dataset.d); if (list[i]) { S.jview = list[i].id; renderJornada(); } },
   logout: () => { S.admin.pw = null; store.sset(SS_PW, null); renderAdmin({ full: true }); },
   setVot: (el) => {
