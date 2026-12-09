@@ -185,6 +185,29 @@
   .bar{height:6px;background:rgba(43,38,32,.12);border-radius:3px;overflow:hidden;margin-top:4px;min-width:60px;}
   .bar i{display:block;height:100%;background:var(--green-ok);}
   .hist{opacity:.6;font-size:9.5px;margin-left:4px;}
+  .sub2{font-size:11px;color:var(--ink-soft);margin-top:2px;}
+  .tbl tr.ref td{color:var(--ink-soft);border-top:1.5px solid var(--line);}
+  /* ClaudIA (fuera de concurso) */
+  .tbl tr.ia td{background:rgba(43,38,32,.045);color:var(--ink-soft);font-style:italic;}
+  .tbl tr.ia td b{color:var(--ink);font-style:normal;}
+  .pos.ia{background:transparent;color:inherit;font-size:14px;}
+  .grid th.ia, .grid td.ia{border-left:2px dashed rgba(43,38,32,.35);font-style:italic;}
+  .grid thead th.ia{color:var(--ink-soft);}
+  .ia-resumen{font-size:14px;line-height:1.5;margin:4px 0 10px;padding:10px 12px;border-left:3px solid var(--ink-soft);background:rgba(255,255,255,.35);}
+  .ia-list{display:flex;flex-direction:column;}
+  .ia-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px 4px;border-bottom:1px dashed var(--line);}
+  .ia-row:last-child{border-bottom:none;}
+  .ia-row .ia-t{display:flex;flex-direction:column;min-width:0;}
+  .ia-row .ia-eq{font-size:14px;line-height:1.35;}
+  .ia-row small{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);line-height:1.45;margin-top:3px;}
+  .ia-row .ia-s{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-family:var(--font-mono);font-size:11px;white-space:nowrap;}
+  .ia-row .ia-s b{display:inline-block;min-width:28px;text-align:center;border:1.5px solid var(--ink);border-radius:3px;padding:1px 6px;font-size:13px;}
+  .ia-row .ia-s i{font-style:normal;color:var(--brass-deep);font-weight:700;}
+  .ia-row .ia-s em{font-style:normal;color:var(--ink-soft);}
+  .ia-row.hit{box-shadow:inset 3px 0 0 var(--green-ok);background:rgba(61,107,74,.08);}
+  .ia-row.hit .ia-s b{background:var(--green-ok);border-color:var(--green-ok);color:var(--cream);}
+  .ia-row.salva{box-shadow:inset 3px 0 0 var(--brass);background:rgba(168,130,60,.12);}
+  .ia-row.miss{box-shadow:inset 3px 0 0 var(--maroon-deep);background:rgba(122,46,46,.06);}
 
   /* ---------- Plegables ---------- */
   details.fold{margin:0 0 18px;}
@@ -201,6 +224,11 @@
   .op-row .field-label{margin:0 0 9px;}
   .seg{display:flex;gap:4px;}
   .seg .bub{width:38px;font-size:12px;}
+  .opbox{border:2px solid var(--ink);background:rgba(255,255,255,.28);padding:12px 10px 8px;margin:14px 0 4px;border-radius:2px;}
+  .opbox.missing{border-color:var(--maroon);background:rgba(122,46,46,.10);}
+  .opbox .op-row{margin:10px 0 0;}
+  .op-row.missing .field-label{color:var(--maroon);font-weight:700;}
+  .op-row.missing select{border-bottom-color:var(--maroon);}
   .op-list{display:flex;flex-direction:column;gap:6px;margin-top:6px;}
   .op-item{font-family:var(--font-mono);font-size:12.5px;line-height:1.45;padding:7px 9px;background:rgba(255,255,255,.35);border:1px solid var(--line);border-radius:2px;}
   .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;margin:2px 4px 2px 0;background:rgba(43,38,32,.08);border:1px solid rgba(43,38,32,.2);}
@@ -526,7 +554,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.10.1';
+const APP_VERSION = '2.11.0';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -864,7 +892,7 @@ function api(action, args, opts) {
       S.timings.unshift({ action, ms: Math.round(performance.now() - t0), at: Date.now() });
       S.timings.length = Math.min(S.timings.length, 15);
       if (!resp || !resp.ok) return reject(new Error((resp && resp.error) || 'Error desconocido.'));
-      if (resp.result && resp.result.data) setData(resp.result.data);
+      if (resp.result && resp.result.data && !opts.sinDatos) setData(resp.result.data);
       resolve(resp.result);
     }, err => { clearTimeout(timer); reject(err); });
   });
@@ -1013,7 +1041,7 @@ function renderJugar(opts) {
   if (!j) { root.innerHTML = `<div class="card"><p class="empty">Todavía no hay ninguna jornada activa. El admin la crea en la pestaña Admin.</p></div>`; return; }
   const sameJ = S.vote.jid === j.id;
   if (!sameJ) resetVote(j); else if (!S.vote.dirty && !S.vote.sending) prefillVote(j);
-  const keepForm = sameJ && S.vote.dirty && opts && opts.fromData && $('#j-form');
+  const keepForm = sameJ && (S.vote.dirty || opDirty(j)) && opts && opts.fromData && $('#j-form');
   if (keepForm) {
     $('#j-status').innerHTML = statusHTML(j);
     $('#j-names').innerHTML = namesHTML(j);
@@ -1042,6 +1070,7 @@ function statusHTML(j) {
       <div><span class="k">Han votado</span> <b>${votaron.length}/${S.data.participantes.length}</b>${faltan.length ? ` · <span class="muted">faltan ${esc(faltan.join(', '))}</span>` : ' · ✅ toda la peña'}</div>
       <div><span class="k">Turno</span> ${rondaText(S.data.rondaEstado)}</div>
       ${j.turno ? `<div><span class="k">La echa</span> <b>${esc(j.turno)}</b></div>` : ''}
+      ${iaDe(j) ? `<div><span class="k">ClaudIA</span> 🤖 ${iaVisible(j) ? 'su predicción ya se ve en <b>Jornada</b>' : 'ya ha hecho su predicción <span class="muted">· se verá al sellar el boleto real</span>'}</div>` : ''}
     </div>`;
 }
 function namesHTML(j) {
@@ -1061,7 +1090,7 @@ function formHTML(j) {
   if (j.votacion === 'cerrada') {
     const e = entryOf(j, S.me);
     return `<h2>Votación cerrada</h2><p class="hint">Ya se ha sellado el boleto real de esta jornada, así que no se pueden cambiar los votos. Mira cómo va en la pestaña <b>Jornada</b>.</p>
-      ${e ? `<details class="mini"><summary>Ver mi quiniela (${esc(S.me)})</summary>${readonlyPicks(j, e)}</details>` : ''}`;
+      ${e ? `<details class="mini"><summary>Ver mi quiniela (${esc(S.me)})</summary>${readonlyPicks(j, e)}${misPropuestasHTML(j)}</details>` : ''}`;
   }
   const v = S.vote, missing = v.tried;
   const rows = j.matches.map(m => `
@@ -1082,6 +1111,48 @@ function formHTML(j) {
         <div class="pleno-team"><span class="pname">${esc(j.pleno.home)}</span><span class="bubs">${goalBubs('h', v.ph)}</span></div>
         <div class="pleno-team"><span class="pname">${esc(j.pleno.away)}</span><span class="bubs">${goalBubs('a', v.pa)}</span></div>
       </div>
+    </div>
+    ${opBoxHTML(j)}`;
+}
+/* ----- Tus dobles y triple (2.11.0): obligatorios para sellar -----
+   Se eligen antes de sellar, sin ver los votos de la peña, y se guardan al sellar.
+   El doble es libre (puede no incluir tu voto). No cambian tu voto individual. */
+const opCompleta = o => !!o && (o.dobles || []).length === 2 && !!o.triple;
+const opDirty = j => !!j && S.op.jid === j.id && S.op.dirty;
+function opProgress(o) {
+  const dobleOk = x => !!x.num && (x.signos || '').length === 2;
+  const faltanD = o.d.filter(x => !dobleOk(x)).length, faltaT = !o.t;
+  let error = '';
+  const sinSig = o.d.find(x => x.num && !dobleOk(x));
+  if (o.d[0].num && o.d[0].num === o.d[1].num) error = 'Los dos dobles tienen que ir en partidos distintos.';
+  else if (o.t && o.d.some(x => x.num === o.t)) error = 'El triple no puede ir en un partido que ya tiene doble.';
+  else if (sinSig) error = `Elige los dos signos del doble del partido ${sinSig.num}.`;
+  return { faltanD, faltaT, error, ready: faltanD === 0 && !faltaT && !error };
+}
+function opFaltan(p) {   // lo que falta: [{ t: 'los 2 dobles', pl: true }, { t: 'el triple', pl: false }]
+  const t = [];
+  if (p.faltanD === 2) t.push({ t: 'los 2 dobles', pl: true }); else if (p.faltanD === 1) t.push({ t: '1 doble', pl: false });
+  if (p.faltaT) t.push({ t: 'el triple', pl: false });
+  return t;
+}
+const juntarY = arr => arr.length > 1 ? arr.slice(0, -1).join(', ') + ' y ' + arr[arr.length - 1] : (arr[0] || '');
+// "Te falta el triple" / "Te faltan 2 partidos y el pleno"
+const faltaFrase = (items, fmt) => `falta${items.length > 1 || (items[0] && items[0].pl) ? 'n' : ''} ${juntarY(items.map(x => fmt ? fmt(x.t) : x.t))}`;
+function opBoxHTML(j) {
+  const o = opinionState(j), p = opProgress(o), tried = S.vote.tried;
+  const mine = j.opiniones.find(x => x.name === S.me);
+  const opts = sel => `<option value="">—</option>` + j.matches.map(m => `<option value="${m.num}" ${String(m.num) === sel ? 'selected' : ''}>${m.num}. ${esc(shortTeam(m.home))} – ${esc(shortTeam(m.away))}</option>`).join('');
+  const seg = i => ['1X', 'X2', '12'].map(s => `<button class="bub ${o.d[i].signos === s ? 'on' : ''}" data-act="opSig" data-i="${i}" data-v="${s}" ${o.d[i].num ? '' : 'disabled'} aria-label="Doble ${i + 1}: ${s}">${s}</button>`).join('');
+  const malD = i => tried && !(o.d[i].num && (o.d[i].signos || '').length === 2) ? 'missing' : '';
+  let aviso = '';
+  if (tried && !p.ready) aviso = `<p class="msg error" style="margin:4px 0 0">${esc(p.error || ('Para sellar te ' + faltaFrase(opFaltan(p)) + '.'))}</p>`;
+  else if (S.me && entryOf(j, S.me) && !opCompleta(mine) && !o.dirty) aviso = `<p class="hint" style="margin:6px 0 0">Sellaste sin dobles y triple: añádelos y vuelve a sellar.</p>`;
+  return `<div class="opbox ${tried && !p.ready ? 'missing' : ''}" id="opBox">
+      <div class="pleno-head"><b>Tus dobles y triple</b><span class="muted" style="flex-basis:100%">obligatorios para sellar · 2 dobles y 1 triple para el boleto real</span></div>
+      ${[0, 1].map(i => `<div class="op-row ${malD(i)}"><span class="field-label">Doble ${i + 1}</span><select data-chg="opNum" data-i="${i}" aria-label="Partido del doble ${i + 1}">${opts(o.d[i].num)}</select><div class="seg">${seg(i)}</div></div>`).join('')}
+      <div class="op-row ${tried && !o.t ? 'missing' : ''}"><span class="field-label">Triple</span><select data-chg="opTriple" aria-label="Partido del triple">${opts(o.t)}</select></div>
+      ${aviso}
+      <p class="hint" style="margin:6px 0 0">No cambian tu voto: cuentan aparte, en «Si el boleto fuera tuyo» (Ranking).</p>
     </div>`;
 }
 /* ----- Ficha de datos de cada partido (pestaña Jugar) -----
@@ -1319,15 +1390,22 @@ function readonlyPicks(j, e) {
   return j.matches.map(m => `<div class="mrow"><span class="mnum">${m.num}</span><span class="teams"><span>${esc(m.home)}</span><span class="away">${esc(m.away)}</span></span><span class="rtag">${esc(e.picks[m.num] || '-')}</span></div>`).join('')
     + `<div class="mrow"><span class="mnum gold">15</span><span class="teams"><span>${esc(j.pleno.home)} – ${esc(j.pleno.away)}</span></span><span class="rtag">${esc(e.plenoHome || '-')}-${esc(e.plenoAway || '-')}</span></div>`;
 }
+function misPropuestasHTML(j) {
+  const o = j.opiniones.find(x => x.name === S.me);
+  if (!o) return `<p class="hint" style="margin:8px 0 0">Sin dobles ni triple propuestos.</p>`;
+  return `<p class="mono" style="font-size:13px;margin:10px 0 0">Tus dobles y triple: ${o.dobles.slice().sort((a, b) => Number(a.num) - Number(b.num)).map(d => `<span class="chip">D${d.num} · ${esc(d.signos)}</span>`).join('')}${o.triple ? `<span class="chip t">T${o.triple}</span>` : ''}</p>`;
+}
 function voteProgress(j) {
   const falt = j.matches.filter(m => !S.vote.picks[m.num]).length;
   const pleno = !!(S.vote.ph && S.vote.pa);
-  return { falt, pleno, ready: falt === 0 && pleno };
+  const op = opProgress(opinionState(j));
+  return { falt, pleno, op, ready: falt === 0 && pleno && op.ready };
 }
 function updateSealBar() {
   const bar = $('#sealbar');
   const j = activeJ();
-  const show = S.tab === 'jugar' && S.data && j && j.votacion === 'abierta' && (!S.me || !entryOf(j, S.me) || S.vote.dirty || S.vote.sending);
+  const cambios = S.vote.dirty || opDirty(j);
+  const show = S.tab === 'jugar' && S.data && j && j.votacion === 'abierta' && (!S.me || !entryOf(j, S.me) || cambios || S.vote.sending);
   bar.classList.toggle('show', !!show);
   document.body.classList.toggle('sealing', !!show);
   if (!show) return;
@@ -1335,11 +1413,17 @@ function updateSealBar() {
   const e = entryOf(j, S.me);
   let txt;
   if (!S.me) txt = 'Elige tu nombre arriba';
-  else if (p.ready) txt = e && !S.vote.dirty ? `Ya sellada · <b>${esc(S.me)}</b>` : `<b>¡Lista!</b> 14 partidos + pleno`;
-  else txt = `Te faltan <b>${p.falt}</b> partido${p.falt === 1 ? '' : 's'}${p.pleno ? '' : ' y el <b>pleno</b>'}`;
+  else if (p.ready) txt = e && !cambios ? `Ya sellada · <b>${esc(S.me)}</b>` : `<b>¡Lista!</b> 14 partidos, pleno, dobles y triple`;
+  else {
+    const f = [];
+    if (p.falt) f.push({ t: `<b>${p.falt}</b> partido${p.falt === 1 ? '' : 's'}`, pl: p.falt > 1 });
+    if (!p.pleno) f.push({ t: 'el <b>pleno</b>', pl: false });
+    opFaltan(p.op).forEach(x => f.push({ t: `<b>${x.t}</b>`, pl: x.pl }));
+    txt = f.length ? 'Te ' + faltaFrase(f) : 'Revisa tus <b>dobles y triple</b>';
+  }
   $('#sealProg').innerHTML = txt;
   btn.textContent = S.vote.sending ? 'Sellando…' : (e ? 'Volver a sellar' : 'Sellar');
-  btn.classList.toggle('ready', p.ready && !!S.me && (!e || S.vote.dirty));
+  btn.classList.toggle('ready', p.ready && !!S.me && (!e || cambios));
   btn.disabled = S.vote.sending;
 }
 function onPick(m, val) {
@@ -1364,26 +1448,38 @@ function seal() {
     S.vote.tried = true;
     $('#j-form').innerHTML = formHTML(j);
     const first = j.matches.find(m => !S.vote.picks[m.num]);
-    const target = first ? document.querySelector(`.mrow[data-row="${first.num}"]`) : $('#plenoBox');
+    const target = first ? document.querySelector(`.mrow[data-row="${first.num}"]`) : (!p.pleno ? $('#plenoBox') : $('#opBox'));
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!first && p.pleno) toast(p.op.error || 'Para sellar tienes que proponer 2 dobles y 1 triple.', 'error');
+    updateSealBar();
     return;
   }
   const name = S.me, picks = Object.assign({}, S.vote.picks), ph = S.vote.ph, pa = S.vote.pa;
+  const e = entryOf(j, name), o = opinionState(j), mine = j.opiniones.find(x => x.name === name);
+  const conVoto = !e || S.vote.dirty;                   // hay que guardar el voto
+  const conProp = o.dirty || !opCompleta(mine);         // hay que guardar los dobles y el triple
+  if (!conVoto && !conProp) return;
+  const dobles = o.d.map(d => ({ num: Number(d.num), signos: d.signos })).sort((a, b) => a.num - b.num), triple = Number(o.t);
   // UI optimista: el sello sale ya; si el servidor falla, se deshace.
-  const backup = j.entries.slice();
-  const nueva = { name, picks, plenoHome: ph, plenoAway: pa, ts: Date.now() };
-  j.entries = j.entries.filter(e => e.name !== name).concat([nueva]);
-  S.vote.sending = true; S.vote.dirty = false; S.vote.tried = false;
+  const backupE = j.entries.slice(), backupO = j.opiniones.slice();
+  if (conVoto) j.entries = j.entries.filter(x => x.name !== name).concat([{ name, picks, plenoHome: ph, plenoAway: pa, ts: Date.now() }]);
+  if (conProp) j.opiniones = j.opiniones.filter(x => x.name !== name).concat([{ name, dobles, triple, ts: Date.now() }]);
+  S.vote.sending = true; S.vote.dirty = false; S.vote.tried = false; o.sending = true;
   playStamp(name);
   renderJugar();
-  api('vote', { jornadaId: j.id, name, picks, plenoHome: ph, plenoAway: pa }, { timeout: 45000 }).then(r => {
-    S.vote.sending = false;
-    toast(r.wasUpdate ? `Quiniela actualizada, ${name}.` : `¡Quiniela sellada, ${name}!`, 'success');
+  // Primero los dobles y el triple y después el voto: la quiniela solo queda sellada con todo guardado.
+  // (Si se guarda lo primero y falla lo segundo, «Reintentar» lo vuelve a mandar todo: se sobrescribe.)
+  const paso1 = conProp ? api('opinion', { jornadaId: j.id, name, dobles, triple }, { timeout: 45000, sinDatos: conVoto }) : Promise.resolve(null);
+  paso1.then(() => conVoto ? api('vote', { jornadaId: j.id, name, picks, plenoHome: ph, plenoAway: pa }, { timeout: 45000 }) : null).then(r => {
+    S.vote.sending = false; S.op.sending = false; S.op.dirty = false;
+    toast(!conVoto ? `Dobles y triple guardados, ${name}.` : (r && r.wasUpdate ? `Quiniela actualizada, ${name}.` : `¡Quiniela sellada, ${name}!`), 'success');
     renderJugar();
     const after = $('#j-after'); if (after) setTimeout(() => after.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
   }, err => {
-    S.vote.sending = false; S.vote.dirty = true;
-    const jj = J(j.id); if (jj) jj.entries = backup;
+    S.vote.sending = false; S.op.sending = false;
+    if (conVoto) S.vote.dirty = true;
+    if (conProp) S.op.dirty = true;
+    const jj = J(j.id); if (jj) { jj.entries = backupE; jj.opiniones = backupO; }
     renderJugar();
     toast('No se ha guardado: ' + err.message, 'error', { label: 'Reintentar', fn: seal });
   });
@@ -1468,17 +1564,17 @@ function installHTML() {
   return `<div class="card install"><div class="card-head"><b class="mono" style="font-size:14px">📲 Tenla como app, con su icono</b><button class="linkbtn" data-act="installNo" aria-label="No volver a mostrar">✕</button></div>
     <p class="hint" style="margin:6px 0 0">${como}</p></div>`;
 }
-function penaGrid(j, withResults) {
-  const entries = j.entries;
+function penaGrid(j, withResults, extra) {   // extra: columnas que van aparte, al final (ClaudIA)
+  const entries = j.entries, cols = entries.concat(extra || []);
   if (!entries.length) return '<p class="empty">Aún no ha votado nadie.</p>';
   const score = {};
   (j.porParticipante || []).forEach(p => { score[p.name] = p; });
   const top = withResults ? Math.max(0, ...j.porParticipante.map(p => p.aciertos)) : -1;
   const dec = withResults && j.estado.decididos > 0;
   let h = `<div class="grid-wrap"><table class="grid"><thead><tr><th class="c-lbl">Partido</th><th class="c-2">${withResults ? 'Real' : 'Peña'}</th>`;
-  entries.forEach(e => {
-    const sc = score[e.name];
-    h += `<th class="${e.name === S.me ? 'me' : ''}">${dec && sc && sc.aciertos === top ? '🥇' : ''}${esc(e.name)}${withResults && sc ? `<small>${sc.aciertos}/${sc.decididos}</small>` : ''}</th>`;
+  cols.forEach(e => {
+    const sc = e.ia ? (withResults ? aciertosIndiv(j, e) : null) : score[e.name];
+    h += `<th class="${e.name === S.me ? 'me' : ''}${e.ia ? ' ia' : ''}">${!e.ia && dec && sc && sc.aciertos === top ? '🥇' : ''}${e.ia ? '🤖 ' : ''}${esc(e.name)}${withResults && sc ? `<small>${sc.aciertos}/${sc.decididos}</small>` : ''}</th>`;
   });
   h += '</tr></thead><tbody>';
   j.matches.forEach(m => {
@@ -1487,10 +1583,10 @@ function penaGrid(j, withResults) {
     if (withResults) c2 = real ? esc(real) : '<span class="muted">·</span>';
     else { const mv = mostVoted(entries.map(e => e.picks && e.picks[m.num]).filter(Boolean), SIGNOS); c2 = `${esc(mv.winner)}<small>${mv.counts['1']}-${mv.counts.X}-${mv.counts['2']}</small>`; }
     h += `<tr><td class="c-lbl" title="${esc(m.home)} - ${esc(m.away)}"><span class="t"><b>${m.num}</b>${esc(shortTeam(m.home))}</span><span class="t a">${esc(shortTeam(m.away))}</span></td><td class="c-2">${c2}</td>`;
-    entries.forEach(e => {
+    cols.forEach(e => {
       const pk = (e.picks && e.picks[m.num]) || '-';
       const cls = withResults && real ? (pk === real ? 'ok' : 'fail') : '';
-      h += `<td class="${cls} ${e.name === S.me ? 'me' : ''}">${esc(pk)}</td>`;
+      h += `<td class="${cls} ${e.name === S.me ? 'me' : ''}${e.ia ? ' ia' : ''}">${esc(pk)}</td>`;
     });
     h += '</tr>';
   });
@@ -1505,9 +1601,9 @@ function penaGrid(j, withResults) {
     else p2 = `Empate<small>${pl.top.length} con ×${pl.max}</small>`;
   }
   h += `<tr class="prow"><td class="c-lbl"><span class="t"><b>15</b>${esc(shortTeam(j.pleno.home))}</span><span class="t a">${esc(shortTeam(j.pleno.away))}</span></td><td class="c-2">${p2}</td>`;
-  entries.forEach(e => {
+  cols.forEach(e => {
     const ok = withResults && pd ? (e.plenoHome === j.resultado.plenoHome && e.plenoAway === j.resultado.plenoAway ? 'ok' : 'fail') : '';
-    h += `<td class="${ok} ${e.name === S.me ? 'me' : ''}">${esc(e.plenoHome || '-')}-${esc(e.plenoAway || '-')}</td>`;
+    h += `<td class="${ok} ${e.name === S.me ? 'me' : ''}${e.ia ? ' ia' : ''}">${esc(e.plenoHome || '-')}-${esc(e.plenoAway || '-')}</td>`;
   });
   h += '</tr></tbody></table></div>';
   if (!withResults) {
@@ -1525,29 +1621,8 @@ function opinionState(j) {
   }
   return S.op;
 }
-function suggestSignos(j, num) {
-  const vals = j.entries.map(e => e.picks && e.picks[num]).filter(Boolean);
-  const c = mostVoted(vals, SIGNOS).counts;
-  const orden = SIGNOS.slice().sort((a, b) => c[b] - c[a]);
-  return SIGNOS.filter(s => orden.slice(0, 2).includes(s)).join('');
-}
-function opinionHTML(j) {
-  const abierta = j.votacion === 'abierta';
-  const yoVote = !!entryOf(j, S.me);
-  let form = '';
-  if (abierta && yoVote) {
-    const o = opinionState(j);
-    const opts = sel => `<option value="">—</option>` + j.matches.map(m => `<option value="${m.num}" ${String(m.num) === sel ? 'selected' : ''}>${m.num}. ${esc(shortTeam(m.home))} – ${esc(shortTeam(m.away))}</option>`).join('');
-    const seg = i => ['1X', 'X2', '12'].map(s => `<button class="bub ${o.d[i].signos === s ? 'on' : ''}" data-act="opSig" data-i="${i}" data-v="${s}" ${o.d[i].num ? '' : 'disabled'}>${s}</button>`).join('');
-    form = `<h3 style="margin-top:4px">Tu propuesta${S.me ? ' · ' + esc(S.me) : ''}</h3>
-      <p class="hint">Hasta 2 dobles y 1 triple para el boleto real. No cambia tu voto.</p>
-      ${[0, 1].map(i => `<div class="op-row"><span class="field-label">Doble ${i + 1}</span><select data-chg="opNum" data-i="${i}" aria-label="Partido del doble ${i + 1}">${opts(o.d[i].num)}</select><div class="seg">${seg(i)}</div></div>`).join('')}
-      <div class="op-row"><span class="field-label">Triple</span><select data-chg="opTriple" aria-label="Partido del triple">${opts(o.t)}</select></div>
-      <div class="btn-row" style="margin-top:4px"><button class="btn ghost" data-act="saveOpinion" ${o.sending ? 'disabled' : ''}>${o.sending ? 'Guardando…' : 'Guardar propuesta'}</button></div>`;
-  } else if (abierta && !yoVote) {
-    form = `<p class="hint">Sella tu quiniela para proponer dobles y triple.</p>`;
-  }
-  return `<h2>Dobles y triple</h2>${form}${opinionSummary(j)}`;
+function opinionHTML(j) {   // lo que ha propuesto la peña (solo se ve tras sellar o con la votación cerrada)
+  return `<h2>Dobles y triple</h2>${opinionSummary(j)}`;
 }
 /* ----- Propuestas de dobles/triple: lo que más se repite y lo de cada uno ----- */
 const MIN_VOTOS_PROP = 2;
@@ -1626,20 +1701,10 @@ function opinionSummary(j) {
   }
   return h;
 }
-function saveOpinion() {
-  const j = activeJ(); if (!j || !S.me) return;
-  const o = opinionState(j);
-  const dobles = o.d.filter(d => d.num).map(d => ({ num: Number(d.num), signos: d.signos })).sort((a, b) => a.num - b.num);
-  const falta = dobles.find(d => (d.signos || '').length !== 2);
-  if (falta) { toast(`Elige los dos signos del doble del partido ${falta.num}.`, 'error'); return; }
-  o.sending = true; rerenderOpinion();
-  api('opinion', { jornadaId: j.id, name: S.me, dobles, triple: o.t ? Number(o.t) : null }).then(() => {
-    S.op.dirty = false; S.op.sending = false; toast('Propuesta guardada.', 'success'); renderJugar();
-  }, err => { o.sending = false; rerenderOpinion(); toast(err.message, 'error'); });
-}
 function rerenderOpinion() {
-  const j = activeJ(); const after = $('#j-after');
-  if (j && after && after.children[1]) after.children[1].innerHTML = opinionHTML(j);
+  const j = activeJ(); const b = $('#opBox');
+  if (j && b) b.outerHTML = opBoxHTML(j);
+  updateSealBar();
 }
 function exportCsv() {
   const j = activeJ(); if (!j || !j.entries.length) return;
@@ -1653,6 +1718,147 @@ function exportCsv() {
 }
 
 /* ============================================================
+   ClaudIA (2.11.0): la predicción de Claude, FUERA DE CONCURSO.
+   Está en un archivo aparte del repositorio (claudia.json), no en la hoja:
+   el servidor no sabe que existe, así que no cuenta para nada (ni lo más
+   votado, ni la clasificación, ni el boleto real, ni los turnos).
+   Solo se enseña cuando la jornada tiene el boleto real guardado y la
+   votación cerrada: así nadie puede copiarla.
+   ============================================================ */
+const IA_NOMBRE = 'ClaudIA';
+const IA = { at: 0, datos: null, cargando: null, error: null };
+function cargarClaudIA(forzar) {
+  if (IS_GAS || !/^https?:/.test(location.protocol)) return Promise.resolve(null);
+  if (IA.cargando) return IA.cargando;
+  if (!forzar && IA.at && Date.now() - IA.at < 5 * 60 * 1000) return Promise.resolve(IA.datos);
+  IA.cargando = fetch('claudia.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => { if (r.status === 404) return { jornadas: {} }; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(d => { IA.datos = (d && d.jornadas && typeof d.jornadas === 'object') ? d : { jornadas: {} }; IA.error = null; },
+      err => { IA.error = (err && err.message) || 'error'; })
+    .then(() => {
+      IA.at = Date.now(); IA.cargando = null;
+      if (!S.data) return IA.datos;
+      if (S.tab === 'jornada') renderJornada();
+      else if (S.tab === 'clasificacion') renderClasif();
+      else if (S.tab === 'jugar') { const j = activeJ(), el = $('#j-status'); if (j && el) el.innerHTML = statusHTML(j); }
+      return IA.datos;
+    });
+  return IA.cargando;
+}
+// La predicción de una jornada, limpia (solo signos válidos). null si no hay.
+function iaDe(j) {
+  const x = j && IA.datos && IA.datos.jornadas && IA.datos.jornadas[j.id];
+  if (!x || typeof x !== 'object' || !x.picks || typeof x.picks !== 'object') return null;
+  const picks = {};
+  j.matches.forEach(m => { const v = String(x.picks[m.num] || '').toUpperCase(); if (SIGNOS.includes(v)) picks[m.num] = v; });
+  const gol = v => { const t = String(v === undefined || v === null ? '' : v).toUpperCase(); return GOALS.includes(t) ? t : null; };
+  const nums = j.matches.map(m => Number(m.num));
+  const dobles = (Array.isArray(x.dobles) ? x.dobles : [])
+    .map(d => ({ num: Number(d && d.num), signos: SIGNOS.filter(s => String((d && d.signos) || '').toUpperCase().includes(s)).join('') }))
+    .filter(d => nums.includes(d.num) && d.signos.length === 2).slice(0, 2);
+  const triple = nums.includes(Number(x.triple)) ? Number(x.triple) : null;
+  return { name: IA_NOMBRE, picks, plenoHome: gol(x.plenoHome), plenoAway: gol(x.plenoAway), dobles, triple,
+    razones: (x.razones && typeof x.razones === 'object') ? x.razones : {}, resumen: String(x.resumen || ''), hecha: x.hecha || '' };
+}
+const iaVisible = j => !!j && j.votacion === 'cerrada' && !!(j.combiInfo && j.combiInfo.tieneCombinacion);
+// Misma regla que el servidor (aciertosParticipante_): signo exacto; el pleno, por resultado completo.
+function aciertosIndiv(j, e) {
+  let aciertos = 0, decididos = 0;
+  j.matches.forEach(m => { const real = j.resultado.picks[m.num]; if (!real) return; decididos++; if (e.picks && e.picks[m.num] === real) aciertos++; });
+  const plenoDecidido = !!(j.resultado.plenoHome && j.resultado.plenoAway);
+  const plenoOk = plenoDecidido && e.plenoHome === j.resultado.plenoHome && e.plenoAway === j.resultado.plenoAway;
+  return { aciertos, decididos, plenoOk, plenoDecidido };
+}
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+
+/* ----- «Si el boleto fuera tuyo» (2.11.0): tu voto con tus 2 dobles y tu triple. Solo informativo. -----
+   En el partido del triple valen los tres signos; en los de doble, los dos del doble (aunque no
+   incluyan tu voto); en el resto, tu voto. Sin propuesta, va a simple. El pleno no cambia. */
+function marcasDe(picks, op, num) {
+  num = Number(num);
+  if (op && Number(op.triple) === num) return SIGNOS.slice();
+  const d = op && (op.dobles || []).find(x => Number(x.num) === num);
+  if (d && d.signos) return String(d.signos).split('');
+  const s = picks && picks[num];
+  return s ? [s] : [];
+}
+function aciertosBoleto(j, picks, op) {
+  let aciertos = 0, decididos = 0;
+  j.matches.forEach(m => { const real = j.resultado.picks[m.num]; if (!real) return; decididos++; if (marcasDe(picks, op, m.num).includes(real)) aciertos++; });
+  return { aciertos, decididos };
+}
+function rankingBoletos(d) {
+  const conProp = d.jornadas.filter(j => (j.opiniones || []).length).sort((a, b) => a.numero - b.numero);
+  if (!conProp.length) return null;
+  const desde = conProp[0];   // cuenta desde la primera jornada en la que alguien propuso
+  const js = d.jornadas.filter(j => Number(j.numero) >= Number(desde.numero) && j.estado.decididos > 0);
+  const acc = {}, real = { aciertos: 0, decididos: 0, jornadas: 0 }, ia = { aciertos: 0, decididos: 0, jornadas: 0 };
+  js.forEach(j => {
+    const fin = j.estado.decididos === j.matches.length;
+    const filas = j.entries.map(e => { const op = (j.opiniones || []).find(o => o.name === e.name); return Object.assign({ name: e.name, prop: !!op }, aciertosBoleto(j, e.picks, op)); });
+    const max = Math.max(0, ...filas.map(f => f.aciertos));
+    filas.forEach(f => {
+      const a = acc[f.name] = acc[f.name] || { name: f.name, aciertos: 0, decididos: 0, jornadas: 0, conProp: 0, mejor: 0 };
+      a.aciertos += f.aciertos; a.decididos += f.decididos; a.jornadas++;
+      if (f.prop) a.conProp++;
+      if (fin && f.aciertos === max) a.mejor++;
+    });
+    if (j.combiInfo.tieneCombinacion) { real.aciertos += j.combiInfo.aciertos; real.decididos += j.combiInfo.decididos; real.jornadas++; }
+    const c = iaVisible(j) ? iaDe(j) : null;
+    if (c) { const r = aciertosBoleto(j, c.picks, c); ia.aciertos += r.aciertos; ia.decididos += r.decididos; ia.jornadas++; }
+  });
+  const filas = Object.values(acc).sort((a, b) => b.aciertos - a.aciertos || pct(b.aciertos, b.decididos) - pct(a.aciertos, a.decididos));
+  return { desde, filas, real, ia };
+}
+// ClaudIA contra cada uno, solo en las jornadas en las que ya se ve su predicción.
+function iaComparativa(d) {
+  const js = d.jornadas.filter(j => iaVisible(j) && iaDe(j) && j.estado.decididos > 0);
+  if (!js.length) return null;
+  const ia = { aciertos: 0, decididos: 0, plenos: 0, jornadas: js.length };
+  const vs = {}, pena = { name: 'La peña · lo más votado', a: 0, ia: 0, d: 0, g: 0, e: 0, p: 0 };
+  js.forEach(j => {
+    const r = aciertosIndiv(j, iaDe(j)), fin = j.estado.decididos === j.matches.length;
+    ia.aciertos += r.aciertos; ia.decididos += r.decididos; if (r.plenoOk) ia.plenos++;
+    const cara = (v, suyos) => { if (!fin) return; if (r.aciertos > suyos) v.g++; else if (r.aciertos === suyos) v.e++; else v.p++; };
+    (j.porParticipante || []).forEach(p => {
+      const v = vs[p.name] = vs[p.name] || { name: p.name, a: 0, ia: 0, d: 0, g: 0, e: 0, p: 0 };
+      v.a += p.aciertos; v.ia += r.aciertos; v.d += p.decididos; cara(v, p.aciertos);
+    });
+    if (j.grupo && j.grupo.decididos) { pena.a += j.grupo.aciertos; pena.ia += r.aciertos; pena.d += j.grupo.decididos; cara(pena, j.grupo.aciertos); }
+  });
+  const filas = Object.values(vs).sort((a, b) => pct(b.a, b.d) - pct(a.a, a.d) || b.a - a.a);
+  return { ia, filas, pena };
+}
+// Tarjeta plegada de la pestaña Jornada con el voto, el boleto y los motivos de ClaudIA.
+function iaAnalisisHTML(j, c) {
+  const real = j.resultado.picks, ind = aciertosIndiv(j, c), bol = aciertosBoleto(j, c.picks, c);
+  const extraDe = n => c.triple === n ? 'triple' : ((c.dobles.find(x => x.num === n) || {}).signos ? 'doble ' + c.dobles.find(x => x.num === n).signos : '');
+  const razon = n => { const t = c.razones[n] !== undefined ? c.razones[n] : c.razones[String(n)]; return t ? String(t) : ''; };
+  const filas = j.matches.map(m => {
+    const n = Number(m.num), r = real[m.num], s = c.picks[m.num] || '-', extra = extraDe(n);
+    const cls = r ? (s === r ? 'hit' : (marcasDe(c.picks, c, n).includes(r) ? 'salva' : 'miss')) : '';
+    return `<div class="ia-row ${cls}"><span class="mnum">${m.num}</span>
+      <span class="ia-t"><span class="ia-eq">${esc(shortTeam(m.home))} – ${esc(shortTeam(m.away))}</span>${razon(n) ? `<small>${esc(razon(n))}</small>` : ''}</span>
+      <span class="ia-s"><b>${esc(s)}</b>${extra ? `<i>${esc(extra)}</i>` : ''}${r ? `<em>sale ${esc(r)}</em>` : ''}</span></div>`;
+  }).join('');
+  const pr = j.resultado.plenoHome && j.resultado.plenoAway ? j.resultado.plenoHome + '-' + j.resultado.plenoAway : '';
+  const ps = (c.plenoHome || '-') + '-' + (c.plenoAway || '-');
+  const plenoFila = `<div class="ia-row ${pr ? (ind.plenoOk ? 'hit' : 'miss') : ''}"><span class="mnum gold">15</span>
+      <span class="ia-t"><span class="ia-eq">${esc(shortTeam(j.pleno.home))} – ${esc(shortTeam(j.pleno.away))}</span>${razon(15) ? `<small>${esc(razon(15))}</small>` : ''}</span>
+      <span class="ia-s"><b>${esc(ps)}</b>${pr ? `<em>sale ${esc(pr)}</em>` : ''}</span></div>`;
+  const hecha = c.hecha && !isNaN(new Date(c.hecha)) ? fmtFecha(new Date(c.hecha).getTime()) : '';
+  const boleto = c.dobles.map(d => `<span class="chip">D${d.num} · ${esc(d.signos)}</span>`).join('') + (c.triple ? `<span class="chip t">T${c.triple}</span>` : '');
+  return `<details class="card fold" data-fold="iaJornada" ${S.admin.open.iaJornada ? 'open' : ''}><summary><h2>🤖 El análisis de ClaudIA</h2></summary><div class="fold-body">
+    <p class="hint">Es la predicción de Claude, fuera de concurso: no cuenta para nada.${hecha ? ` Hecha el ${esc(hecha)}.` : ''}</p>
+    <div class="live-sum"><span>Su voto <b>${ind.aciertos}/${ind.decididos}</b></span><span>Su boleto <b>${bol.aciertos}/${bol.decididos}</b></span><span>Pleno <b>${ind.plenoDecidido ? (ind.plenoOk ? '✅' : '❌') : 'pendiente'}</b></span></div>
+    ${c.resumen ? `<p class="ia-resumen">${esc(c.resumen)}</p>` : ''}
+    ${boleto ? `<p class="mono" style="font-size:12.5px;margin:0 0 6px">Sus dobles y triple: ${boleto}</p>` : ''}
+    <div class="ia-list">${filas}${plenoFila}</div>
+    <p class="hint" style="margin:8px 0 0">Verde = acierta su voto · dorado = lo salva su doble o triple · rojo = fallo.</p>
+  </div></details>`;
+}
+
+/* ============================================================
    PESTAÑA JORNADA
    ============================================================ */
 function renderJornada() {
@@ -1662,6 +1868,7 @@ function renderJornada() {
   if (!list.length) { root.innerHTML = `<div class="card"><p class="empty">Todavía no hay ninguna jornada.</p></div>`; return; }
   if (!S.jview || !J(S.jview)) S.jview = S.data.activeId && J(S.data.activeId) ? S.data.activeId : list[list.length - 1].id;
   const j = J(S.jview), idx = list.indexOf(j);
+  const c = iaDe(j), verIA = !!c && iaVisible(j);
   root.innerHTML = `
     <div class="card"><div class="jsel">
       <button class="arrow" data-act="jstep" data-d="-1" ${idx <= 0 ? 'disabled' : ''} aria-label="Jornada anterior">‹</button>
@@ -1672,9 +1879,11 @@ function renderJornada() {
     <div class="card" id="liveCard">${tarjetaBoletoHTML(j)}</div>
     <div class="card">${aciertosHTML(j)}
       <h3>Boletos de la peña</h3>${canSeePena(j)
-      ? `<p class="hint">Verde = acertado, rojo = fallado. 🥇 = quien más lleva.</p>${penaGrid(j, true)}`
-      : `<p class="hint" style="margin:0">🔒 La votación de esta jornada sigue abierta. Sella tu quiniela (pestaña Jugar) para ver los boletos de los demás.</p>`}</div>`;
+      ? `<p class="hint">Verde = acertado, rojo = fallado. 🥇 = quien más lleva.${verIA ? ' ClaudIA va aparte, al final.' : ''}</p>${penaGrid(j, true, verIA ? [Object.assign({ ia: true }, c)] : null)}`
+      : `<p class="hint" style="margin:0">🔒 La votación de esta jornada sigue abierta. Sella tu quiniela (pestaña Jugar) para ver los boletos de los demás.</p>`}</div>
+    ${verIA ? iaAnalisisHTML(j, c) : ''}`;
   if (liveAplica(j)) loadLive(j);
+  cargarClaudIA();
 }
 /* ----- En directo: marcadores de ESPN (provisionales, no se guardan) ----- */
 const LIVE = {};
@@ -1851,14 +2060,24 @@ function boletoRealHTML(j) {
 }
 function aciertosHTML(j) {
   const rows = (j.porParticipante || []).slice().sort((a, b) => b.aciertos - a.aciertos);
-  if (!rows.length) return `<h2>Aciertos</h2><p class="empty">Nadie votó en esta jornada.</p>`;
+  const c = iaDe(j), verIA = !!c && iaVisible(j);
+  const candado = c && !verIA ? `<p class="hint" style="margin:10px 0 0">🤖 <b>ClaudIA</b> ya ha hecho su predicción. Se verá cuando el boleto real esté sellado.</p>` : '';
+  if (!rows.length) return `<h2>Aciertos</h2><p class="empty">Nadie votó en esta jornada.</p>${candado}`;
   const top = rows[0].aciertos, dec = j.estado.decididos;
+  let iaFila = '';
+  if (verIA) {
+    const r = aciertosIndiv(j, c);
+    iaFila = `<tr class="ia"><td style="width:28px"><span class="pos ia" title="Fuera de concurso">🤖</span></td>
+        <td>ClaudIA <span style="font-size:11px">· fuera de concurso</span><div class="bar"><i style="width:${pct(r.aciertos, r.decididos)}%"></i></div></td>
+        <td class="num"><b>${r.aciertos}</b>/${r.decididos}</td>
+        <td class="num" title="Pleno">${r.plenoDecidido ? (r.plenoOk ? '✅' : '—') : '·'}</td></tr>`;
+  }
   return `<h2>Aciertos de cada uno</h2><p class="hint">Con su quiniela individual (no el boleto real). Partidos decididos: ${dec}/${j.matches.length}.</p>
     <table class="tbl"><tbody>${rows.map((r, i) => `
       <tr class="${r.name === S.me ? 'me' : ''}"><td style="width:28px"><span class="pos">${i + 1}</span></td>
         <td>${dec && r.aciertos === top ? '🥇 ' : ''}${esc(r.name)}<div class="bar"><i style="width:${r.decididos ? Math.round(r.aciertos / r.decididos * 100) : 0}%"></i></div></td>
         <td class="num"><b>${r.aciertos}</b>/${r.decididos}</td>
-        <td class="num" title="Pleno">${r.plenoDecidido ? (r.plenoOk ? '✅' : '—') : '·'}</td></tr>`).join('')}</tbody></table>`;
+        <td class="num" title="Pleno">${r.plenoDecidido ? (r.plenoOk ? '✅' : '—') : '·'}</td></tr>`).join('')}${iaFila}</tbody></table>${candado}`;
 }
 
 /* ============================================================
@@ -1903,6 +2122,31 @@ function renderClasif() {
       (pH.length ? `<br><b>${pH.length}</b> premio(s) · <b>${euros(pH).toFixed(2)} €</b> arrastrados de antes.` : '') +
       `<br>Total: <b>${d.premios.length}</b> premio(s) · <b>${euros(d.premios).toFixed(2)} €</b>.`;
   const r = c.rachaIndividual;
+  const fold = (id, title, body) => `<details class="card fold" data-fold="${id}" ${S.admin.open[id] ? 'open' : ''}><summary><h2>${title}</h2></summary><div class="fold-body">${body}</div></details>`;
+  let boletoTuyo = '', contraIA = '';
+  const rb = rankingBoletos(d);
+  if (rb) {
+    const fila = (pos, nombre, sub, a, dd, mejor, cls) => `<tr class="${cls || ''}"><td style="width:28px">${pos}</td><td>${nombre}<div class="sub2">${sub}</div></td>
+      <td class="num"><b>${a}</b>/${dd}</td><td class="num">${pct(a, dd)}%</td><td class="num">${mejor}</td></tr>`;
+    const filas = rb.filas.map((x, i) => fila(`<span class="pos">${i + 1}</span>`, esc(x.name), `${x.jornadas} jorn. · propuso en ${x.conProp}`, x.aciertos, x.decididos, x.mejor || '·', x.name === S.me ? 'me' : '')).join('')
+      + (rb.real.jornadas ? fila('', 'Boleto real', `${rb.real.jornadas} jorn. · el que se echó`, rb.real.aciertos, rb.real.decididos, '·', 'ref') : '')
+      + (rb.ia.jornadas ? fila('<span class="pos ia">🤖</span>', 'ClaudIA', `fuera de concurso · ${rb.ia.jornadas} jorn.`, rb.ia.aciertos, rb.ia.decididos, '·', 'ia') : '');
+    boletoTuyo = fold('boletoTuyo', 'Si el boleto fuera tuyo', `
+      <p class="hint">Lo que habría acertado el boleto si se hubiera hecho caso entero a cada uno: su voto, con sus 2 dobles y su triple. Cuenta desde la ${esc(rb.desde.label)}, la primera con propuestas. Si alguien no propuso, esa jornada va a simple. El pleno no cambia (está en la clasificación general). Solo informativo.</p>
+      ${rb.filas.length ? `<table class="tbl"><thead><tr><th>#</th><th>Jugador</th><th class="num">Aciertos</th><th class="num">%</th><th class="num">Mejor</th></tr></thead><tbody>${filas}</tbody></table>
+      <p class="hint" style="margin:8px 0 0">Mejor = jornadas terminadas en las que su boleto habría sido el que más acertaba de la peña (los empates cuentan para todos).</p>` : '<p class="empty">Todavía no hay resultados.</p>'}`);
+  }
+  const ci = iaComparativa(d);
+  if (ci) {
+    const filaV = (v, cls) => `<tr class="${cls || ''}"><td>${esc(v.name)}</td><td class="num"><b>${v.a}</b></td><td class="num">${v.ia}</td><td class="num">${v.g + v.e + v.p ? `${v.g}-${v.e}-${v.p}` : '·'}</td></tr>`;
+    contraIA = fold('iaRanking', '🤖 ClaudIA contra la peña', `
+      <p class="hint">ClaudIA es la predicción de Claude, fuera de concurso: no cuenta para nada. Aquí solo entran las jornadas en las que ya se ve su predicción (con el boleto real sellado).</p>
+      <div class="live-sum"><span>ClaudIA <b>${ci.ia.aciertos}/${ci.ia.decididos}</b> (${pct(ci.ia.aciertos, ci.ia.decididos)}%)</span><span><b>${ci.ia.jornadas}</b> jornada${ci.ia.jornadas === 1 ? '' : 's'}</span><span>Plenos <b>${ci.ia.plenos}</b></span></div>
+      <table class="tbl"><thead><tr><th>Jugador</th><th class="num">Suyos</th><th class="num">ClaudIA</th><th class="num" title="Jornadas terminadas: ClaudIA gana-empata-pierde">G-E-P</th></tr></thead>
+      <tbody>${ci.filas.map(v => filaV(v, v.name === S.me ? 'me' : '')).join('')}${ci.pena.d ? filaV(ci.pena, 'ref') : ''}</tbody></table>
+      <p class="hint" style="margin:8px 0 0">Suyos y ClaudIA: aciertos en las mismas jornadas. G-E-P: jornadas terminadas en las que ClaudIA acertó más, igual o menos que esa persona. En «lo más votado», los empates (p. ej. 1X) cuentan como acierto, como en el resto de la web.</p>`);
+  }
+  cargarClaudIA();
   root.innerHTML = `
     <div class="card"><h2>Quiniela_LT · boleto real</h2>
       <p class="hint">Lo que acertó el boleto físico (dobles, triple y Acierta8). Es lo que decide si hay premio.</p>
@@ -1912,6 +2156,7 @@ function renderClasif() {
       <p class="hint">Voto individual, solo partidos ya decididos. El pleno va aparte. La peor jornada solo cuenta jornadas terminadas.</p>
       ${c.clasificacion.length ? `<table class="tbl"><thead><tr><th>#</th><th>Jugador</th><th class="num xl">Jorn.</th><th class="num">Aciertos</th><th class="num">%</th><th class="num">Plenos</th><th class="xl">Mejor</th><th class="xl">Peor</th></tr></thead><tbody>${clasRows}</tbody></table>` : '<p class="empty">Todavía no hay resultados.</p>'}
     </div>
+    ${boletoTuyo}${contraIA}
     <div class="card"><h2>Medallero</h2>
       <p class="hint">Medallas por jornada terminada (14/14), según el voto individual.</p>
       ${c.medallero.length ? `<table class="tbl"><thead><tr><th>Jugador</th><th class="num">🥇</th><th class="num">🥈</th><th class="num">🥉</th></tr></thead><tbody>${c.medallero.map(m => `<tr class="${m.name === S.me ? 'me' : ''}"><td>${esc(m.name)}</td><td class="num">${m.oro}</td><td class="num">${m.plata}</td><td class="num">${m.bronce}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">Todavía no hay jornadas terminadas.</p>'}
@@ -2405,7 +2650,6 @@ const ACTIONS = {
   installNow: () => { if (!installPrompt) return; installPrompt.prompt(); installPrompt.userChoice.then(() => { installPrompt = null; const el = $('#j-install'); if (el) el.innerHTML = installHTML(); }); },
   installNo: () => { store.set('qlt_install_no', '1'); const el = $('#j-install'); if (el) el.innerHTML = ''; },
   opSig: el => { const j = activeJ(); const o = opinionState(j); o.d[+el.dataset.i].signos = el.dataset.v; o.dirty = true; rerenderOpinion(); },
-  saveOpinion: () => saveOpinion(),
   jstep: el => { const list = S.data.jornadas; const i = list.findIndex(j => j.id === S.jview) + Number(el.dataset.d); if (list[i]) { S.jview = list[i].id; renderJornada(); } },
   logout: () => { S.admin.pw = null; store.sset(SS_PW, null); renderAdmin({ full: true }); },
   setVot: (el) => {
@@ -2474,8 +2718,9 @@ const ACTIONS = {
 };
 const CHANGES = {
   jview: el => { S.jview = el.value; renderJornada(); },
-  opNum: el => { const j = activeJ(); const o = opinionState(j); const i = +el.dataset.i; o.d[i].num = el.value; o.d[i].signos = el.value ? suggestSignos(j, el.value) : ''; o.dirty = true; rerenderOpinion(); },
-  opTriple: el => { const j = activeJ(); const o = opinionState(j); o.t = el.value; o.dirty = true; },
+  // Al elegir partido no se sugieren signos: antes de sellar no se ven los votos de la peña.
+  opNum: el => { const j = activeJ(); const o = opinionState(j); const i = +el.dataset.i; o.d[i].num = el.value; o.d[i].signos = ''; o.dirty = true; rerenderOpinion(); },
+  opTriple: el => { const j = activeJ(); const o = opinionState(j); o.t = el.value; o.dirty = true; rerenderOpinion(); },
   activate: el => {
     const id = el.value; const j = J(id);
     adminCall('activate', { jornadaId: id }, 'estado', `${j ? j.label : id} es ahora la jornada activa.`).catch(() => { el.value = S.data.activeId; });
@@ -2519,6 +2764,7 @@ window.addEventListener('beforeunload', e => {
     const j = activeJ(); const e2 = entryOf(j, S.me);
     if (!e2 && Object.keys(S.vote.picks).length) { e.preventDefault(); e.returnValue = ''; }
   }
+  if (S.me && opDirty(activeJ()) && activeJ().votacion === 'abierta' && !S.vote.sending) { e.preventDefault(); e.returnValue = ''; }
   if ((S.admin.res && S.admin.res.dirty) || (S.admin.comb && S.admin.comb.dirty)) { e.preventDefault(); e.returnValue = ''; }
 });
 
@@ -2536,6 +2782,7 @@ setInterval(() => {
   const edad = Date.now() - S.dataAt;
   if ((enJuego && edad > 2 * 60 * 1000) || edad > 10 * 60 * 1000) refresh({ quiet: true });
   if (S.tab === 'jornada') { const jv = J(S.jview); if (jv && liveAplica(jv)) loadLive(jv); }
+  if (S.tab === 'jornada' || S.tab === 'clasificacion') cargarClaudIA();   // como mucho cada 5 min
   if (S.tab === 'ligas' && S.liga && LIGA_SEM[S.liga] && (LIGA_SEM[S.liga].eventos || []).some(e => e.estado === 'in')) cargarLiga(S.liga);
 }, 30 * 1000);
 let ultimoAutoEspn = 0;
@@ -2567,6 +2814,7 @@ setInterval(() => {   // modo automático: solo con Admin abierto y la casilla m
   renderAll();
   if (!fresh) refresh({ quiet: !!S.data });
   else checkVersion();
+  cargarClaudIA();
 })();
 </script>
 </body>
