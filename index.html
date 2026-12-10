@@ -154,6 +154,10 @@
   .sealbar .prog b{color:#f3d9a4;}
   .sealbar .btn{padding:10px 16px;font-size:16px;white-space:nowrap;}
   .sealbar .btn.ready{background:var(--green-ok);}
+  /* 2.12.0: mientras se guarda, la barra lo dice (con un brillo que pasa) y tu quiniela no se puede tocar */
+  .sealbar.guardando{background-image:linear-gradient(100deg,transparent 30%,rgba(243,217,164,.22) 50%,transparent 70%);background-size:250% 100%;animation:barrido 1.3s linear infinite;}
+  @keyframes barrido{from{background-position:120% 0}to{background-position:-120% 0}}
+  #j-form.guardando{opacity:.55;pointer-events:none;transition:opacity .2s;}
 
   /* ---------- Rejilla de la peña ---------- */
   .grid-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:2px;margin-top:6px;background:var(--cream);}
@@ -501,7 +505,7 @@
   }
   @media (max-width:360px){ :root{--bub:36px;} .names{gap:6px;} .name-btn{font-size:13px;} }
   @media (prefers-reduced-motion: reduce){
-    .bub,.btn,.toast{transition:none;} .sello{animation:none;opacity:.88;transform:rotate(-13deg) scale(1);}
+    .bub,.btn,.toast{transition:none;} .sello{animation:none;opacity:.88;transform:rotate(-13deg) scale(1);} .sealbar.guardando{animation:none;}
     .tab-panel.active{animation:none;} .sk{animation:none;}
   }
 </style>
@@ -568,7 +572,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.11.2';
+const APP_VERSION = '2.12.0';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -870,7 +874,9 @@ const S = {
   op: { jid: null, d: [{ num: '', signos: '' }, { num: '', signos: '' }], t: '', dirty: false, sending: false },
   jview: null, btVer: null,
   admin: { pw: null, open: { estado: true, res: true }, res: null, comb: null, msgs: {}, backup: null },
-  timings: []
+  timings: [],
+  ultimoSello: 0,     // cuándo confirmó el servidor el último sello en este móvil (2.12.0)
+  sinSellar: false    // el servidor no conoce «sellar» (anterior a la 2.4.0): se sella como antes
 };
 const J = id => (S.data && S.data.jornadas.find(j => j.id === id)) || null;
 const activeJ = () => (S.data ? J(S.data.activeId) : null);
@@ -897,7 +903,7 @@ function api(action, args, opts) {
   opts = opts || {};
   const key = action === 'data' ? 'data' : null;        // nunca dos lecturas a la vez
   if (key && inflight[key]) return inflight[key];
-  const t0 = performance.now();
+  const t0 = performance.now(), inicio = Date.now();
   const p = new Promise((resolve, reject) => {
     const limite = opts.timeout || 30000;
     const timer = setTimeout(() => reject(new Error('El servidor está tardando demasiado.')), limite);
@@ -906,7 +912,9 @@ function api(action, args, opts) {
       S.timings.unshift({ action, ms: Math.round(performance.now() - t0), at: Date.now() });
       S.timings.length = Math.min(S.timings.length, 15);
       if (!resp || !resp.ok) return reject(new Error((resp && resp.error) || 'Error desconocido.'));
-      if (resp.result && resp.result.data && !opts.sinDatos) setData(resp.result.data);
+      // Unos datos pedidos ANTES de que se confirmara tu último sello son viejos (no lo traen): no se usan.
+      const viejos = !opts.sello && inicio < S.ultimoSello;
+      if (resp.result && resp.result.data && !opts.sinDatos && !viejos) setData(resp.result.data);
       resolve(resp.result);
     }, err => { clearTimeout(timer); reject(err); });
   });
@@ -1090,7 +1098,7 @@ function statusHTML(j) {
 function namesHTML(j) {
   const e = entryOf(j, S.me);
   if (S.me && !S.showNames) {
-    return `<div class="card-head"><div class="mono" style="font-size:14px">Votas como <b>${esc(S.me)}</b>${e ? ` <span class="muted" style="font-size:12px">· ✓ sellada ${esc(fmtFecha(e.ts))}</span>` : ` <span class="muted" style="font-size:12px">· aún no has votado</span>`}</div>
+    return `<div class="card-head"><div class="mono" style="font-size:14px">Votas como <b>${esc(S.me)}</b>${S.vote.sending ? ` <span class="muted" style="font-size:12px">· guardando…</span>` : e ? ` <span class="muted" style="font-size:12px">· ✓ sellada ${esc(fmtFecha(e.ts))}</span>` : ` <span class="muted" style="font-size:12px">· aún no has votado</span>`}</div>
       <button class="btn ghost small" data-act="changeName">Cambiar</button></div>`;
   }
   let nota = '<p class="hint" style="margin:10px 0 0">Elige tu nombre para votar. Se recuerda en este móvil.</p>';
@@ -1425,8 +1433,12 @@ function updateSealBar() {
   if (!show) return;
   const p = voteProgress(j), btn = $('#sealBtn');
   const e = entryOf(j, S.me);
+  bar.classList.toggle('guardando', !!S.vote.sending);
+  const form = $('#j-form'); if (form) form.classList.toggle('guardando', !!S.vote.sending);
   let txt;
-  if (!S.me) txt = 'Elige tu nombre arriba';
+  // 2.12.0: hasta que el servidor no confirma, no se dice «sellada».
+  if (S.vote.sending) txt = `Guardando tu quiniela… <b>no cierres la app</b>`;
+  else if (!S.me) txt = 'Elige tu nombre arriba';
   else if (p.ready) txt = e && !cambios ? `Ya sellada · <b>${esc(S.me)}</b>` : `<b>¡Lista!</b> 14 partidos, pleno, dobles y triple`;
   else {
     const f = [];
@@ -1436,8 +1448,8 @@ function updateSealBar() {
     txt = f.length ? 'Te ' + faltaFrase(f) : 'Revisa tus <b>dobles y triple</b>';
   }
   $('#sealProg').innerHTML = txt;
-  btn.textContent = S.vote.sending ? 'Sellando…' : (e ? 'Volver a sellar' : 'Sellar');
-  btn.classList.toggle('ready', p.ready && !!S.me && (!e || cambios));
+  btn.textContent = S.vote.sending ? 'Guardando…' : (e ? 'Volver a sellar' : 'Sellar');
+  btn.classList.toggle('ready', p.ready && !!S.me && (!e || cambios) && !S.vote.sending);
   btn.disabled = S.vote.sending;
 }
 function onPick(m, val) {
@@ -1474,29 +1486,55 @@ function seal() {
   const conProp = o.dirty || !opCompleta(mine);         // hay que guardar los dobles y el triple
   if (!conVoto && !conProp) return;
   const dobles = o.d.map(d => ({ num: Number(d.num), signos: d.signos })).sort((a, b) => a.num - b.num), triple = Number(o.t);
-  // UI optimista: el sello sale ya; si el servidor falla, se deshace.
-  const backupE = j.entries.slice(), backupO = j.opiniones.slice();
-  if (conVoto) j.entries = j.entries.filter(x => x.name !== name).concat([{ name, picks, plenoHome: ph, plenoAway: pa, ts: Date.now() }]);
-  if (conProp) j.opiniones = j.opiniones.filter(x => x.name !== name).concat([{ name, dobles, triple, ts: Date.now() }]);
-  S.vote.sending = true; S.vote.dirty = false; S.vote.tried = false; o.sending = true;
-  playStamp(name);
+  // 2.12.0: el sello y el «sellada» salen SOLO cuando el servidor confirma que está guardado.
+  // Mientras tanto la barra dice «Guardando… no cierres la app», tu quiniela no se puede tocar
+  // y, si intentas cerrar la página, el navegador pregunta.
+  S.vote.sending = true; S.vote.tried = false; o.sending = true;
+  $('#selloOverlay').classList.remove('show');   // si aún se veía el sello de antes, fuera
   renderJugar();
-  // Primero los dobles y el triple y después el voto: la quiniela solo queda sellada con todo guardado.
-  // (Si se guarda lo primero y falla lo segundo, «Reintentar» lo vuelve a mandar todo: se sobrescribe.)
-  const paso1 = conProp ? api('opinion', { jornadaId: j.id, name, dobles, triple }, { timeout: 45000, sinDatos: conVoto }) : Promise.resolve(null);
-  paso1.then(() => conVoto ? api('vote', { jornadaId: j.id, name, picks, plenoHome: ph, plenoAway: pa }, { timeout: 45000 }) : null).then(r => {
-    S.vote.sending = false; S.op.sending = false; S.op.dirty = false;
-    toast(!conVoto ? `Dobles y triple guardados, ${name}.` : (r && r.wasUpdate ? `Quiniela actualizada, ${name}.` : `¡Quiniela sellada, ${name}!`), 'success');
+  guardarSello(j.id, name, conVoto ? { picks, plenoHome: ph, plenoAway: pa } : null, conProp ? { dobles, triple } : null).then(r => {
+    S.vote.sending = false; S.vote.dirty = false; S.op.sending = false; S.op.dirty = false;
+    S.ultimoSello = Date.now();
+    const jj = J(j.id);
+    if (jj && !r.conDatos) {
+      // El servidor nuevo no devuelve los datos: se apunta aquí lo guardado y se piden los datos por detrás.
+      if (conVoto) jj.entries = jj.entries.filter(x => x.name !== name).concat([{ name, picks, plenoHome: ph, plenoAway: pa, ts: Date.now() }]);
+      if (conProp) jj.opiniones = jj.opiniones.filter(x => x.name !== name).concat([{ name, dobles, triple, ts: Date.now() }]);
+      store.set(LS_DATA, JSON.stringify({ at: S.dataAt, data: S.data }));
+    }
+    playStamp(name);
+    toast(!conVoto ? `Dobles y triple guardados, ${name}. Ya puedes cerrar.` : (r.wasUpdate ? `Quiniela actualizada, ${name}. Ya puedes cerrar.` : `¡Quiniela sellada, ${name}! Ya puedes cerrar.`), 'success');
     renderJugar();
     const after = $('#j-after'); if (after) setTimeout(() => after.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+    if (!r.conDatos) datosTrasSellar();
   }, err => {
+    // No se ha guardado (o no del todo): no sale ningún sello y tu quiniela sigue ahí para reintentar.
     S.vote.sending = false; S.op.sending = false;
     if (conVoto) S.vote.dirty = true;
     if (conProp) S.op.dirty = true;
-    const jj = J(j.id); if (jj) { jj.entries = backupE; jj.opiniones = backupO; }
     renderJugar();
     toast('No se ha guardado: ' + err.message, 'error', { label: 'Reintentar', fn: seal });
   });
+}
+// Servidor 2.4.0 o posterior: todo en UN viaje («sellar»). Servidor anterior: como antes, primero
+// los dobles y el triple y después el voto (si falla lo segundo, «Reintentar» lo manda todo otra vez).
+const servidorConSellar = () => !S.sinSellar && !!(S.data && S.data.meta && S.data.meta.serverVersion) && cmpVer(S.data.meta.serverVersion, '2.4.0') >= 0;
+function guardarSello(jid, name, voto, propuesta) {
+  const opts = { timeout: 45000, sello: true };
+  const comoAntes = () => (propuesta ? api('opinion', { jornadaId: jid, name, dobles: propuesta.dobles, triple: propuesta.triple }, Object.assign({ sinDatos: !!voto }, opts)) : Promise.resolve(null))
+    .then(() => voto ? api('vote', Object.assign({ jornadaId: jid, name }, voto), opts) : null)
+    .then(r => ({ wasUpdate: !!(r && r.wasUpdate), conDatos: true }));
+  if (!servidorConSellar()) return comoAntes();
+  return api('sellar', { jornadaId: jid, name, voto, propuesta }, opts).then(r => ({ wasUpdate: !!(r && r.wasUpdate), conDatos: false }), err => {
+    if (/Acción desconocida/.test(err.message)) { S.sinSellar = true; return comoAntes(); }
+    throw err;
+  });
+}
+// Tras sellar, los datos al día (los votos de los demás, la peña…) se piden por detrás, sin esperar.
+// Si ya había una petición en marcha (de antes del sello), se espera a que acabe y se pide otra.
+function datosTrasSellar() {
+  const antes = inflight.data;
+  (antes ? antes.catch(() => {}) : Promise.resolve()).then(() => refresh({ quiet: true }));
 }
 
 /* ----- La peña (votos, lo más votado, opiniones) ----- */
@@ -2712,25 +2750,26 @@ const ACTIONS = {
   reload: () => { location.replace(location.pathname + '?v=' + encodeURIComponent(S.newVersion || Date.now()) + location.hash); },
   changeName: () => { S.showNames = true; $('#j-names').innerHTML = namesHTML(activeJ()); },
   me: el => {
+    if (S.vote.sending) return;   // mientras se guarda, no se cambia nada
     S.me = el.dataset.name; store.set(LS_NAME, S.me); S.showNames = false;
     const j = activeJ(); if (j && !S.vote.dirty) prefillVote(j);
     S.op.jid = null;
     renderJugar();
   },
-  pick: el => onPick(el.dataset.m, el.dataset.v),
+  pick: el => { if (!S.vote.sending) onPick(el.dataset.m, el.dataset.v); },
   ficha: el => toggleFicha(String(el.dataset.m)),
   liga: el => { S.liga = el.dataset.l; S.ligaSel = null; renderLigas(); },
   ligaRefresh: () => cargarLiga(S.liga, true),
   ligaPartido: el => { S.ligaSel = S.ligaSel === el.dataset.ev ? null : el.dataset.ev; renderLigas(); },
   ligaVer: () => { const r = document.querySelector('#tab-ligas .lg-tabla tr.sel'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
-  pleno: el => onPleno(el.dataset.side, el.dataset.v),
+  pleno: el => { if (!S.vote.sending) onPleno(el.dataset.side, el.dataset.v); },
   seal: () => seal(),
   csv: () => exportCsv(),
   toggleMv: () => { S.showMv = !S.showMv; const j = activeJ(); if (j) $('#j-after').innerHTML = afterHTML(j); if (S.showMv) { const p = $('#mvText'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
   copyMv: () => { const j = activeJ(); if (j) copyText(masVotadoTexto(j)); },
   installNow: () => { if (!installPrompt) return; installPrompt.prompt(); installPrompt.userChoice.then(() => { installPrompt = null; const el = $('#j-install'); if (el) el.innerHTML = installHTML(); }); },
   installNo: () => { store.set('qlt_install_no', '1'); const el = $('#j-install'); if (el) el.innerHTML = ''; },
-  opSig: el => { const j = activeJ(); const o = opinionState(j); o.d[+el.dataset.i].signos = el.dataset.v; o.dirty = true; rerenderOpinion(); },
+  opSig: el => { if (S.vote.sending) return; const j = activeJ(); const o = opinionState(j); o.d[+el.dataset.i].signos = el.dataset.v; o.dirty = true; rerenderOpinion(); },
   btVer: el => {
     S.btVer = S.btVer === el.dataset.k ? null : el.dataset.k;
     document.querySelectorAll('.grid.bt td.sel').forEach(x => x.classList.remove('sel'));
@@ -2809,8 +2848,8 @@ const ACTIONS = {
 const CHANGES = {
   jview: el => { S.jview = el.value; renderJornada(); },
   // Al elegir partido no se sugieren signos: antes de sellar no se ven los votos de la peña.
-  opNum: el => { const j = activeJ(); const o = opinionState(j); const i = +el.dataset.i; o.d[i].num = el.value; o.d[i].signos = ''; o.dirty = true; rerenderOpinion(); },
-  opTriple: el => { const j = activeJ(); const o = opinionState(j); o.t = el.value; o.dirty = true; rerenderOpinion(); },
+  opNum: el => { if (S.vote.sending) { rerenderOpinion(); return; } const j = activeJ(); const o = opinionState(j); const i = +el.dataset.i; o.d[i].num = el.value; o.d[i].signos = ''; o.dirty = true; rerenderOpinion(); },
+  opTriple: el => { if (S.vote.sending) { rerenderOpinion(); return; } const j = activeJ(); const o = opinionState(j); o.t = el.value; o.dirty = true; rerenderOpinion(); },
   activate: el => {
     const id = el.value; const j = J(id);
     adminCall('activate', { jornadaId: id }, 'estado', `${j ? j.label : id} es ahora la jornada activa.`).catch(() => { el.value = S.data.activeId; });
@@ -2850,6 +2889,7 @@ document.addEventListener('submit', e => {
   }, err => { msg.textContent = err.message; r(); });
 });
 window.addEventListener('beforeunload', e => {
+  if (S.vote.sending) { e.preventDefault(); e.returnValue = ''; return; }   // guardando: el navegador pregunta antes de cerrar
   if (S.vote.dirty && S.me && activeJ() && activeJ().votacion === 'abierta' && !S.vote.sending) {
     const j = activeJ(); const e2 = entryOf(j, S.me);
     if (!e2 && Object.keys(S.vote.picks).length) { e.preventDefault(); e.returnValue = ''; }
