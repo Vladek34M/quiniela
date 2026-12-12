@@ -1,5 +1,56 @@
 {
   "_nota": "Predicciones de ClaudIA (Claude), FUERA DE CONCURSO. No están en la hoja ni en el servidor: no cuentan para nada. La web solo las enseña cuando la jornada tiene el boleto real sellado y la votación cerrada. Solo las escribe Claude, una vez por jornada y antes del primer partido.",
   "nombre": "ClaudIA",
-  "jornadas": {}
+  "jornadas": {
+    "j16": {
+      "hecha": "2026-12-12T13:50:00+01:00",
+      "picks": {
+        "1": "2",
+        "2": "1",
+        "3": "2",
+        "4": "1",
+        "5": "1",
+        "6": "1",
+        "7": "1",
+        "8": "1",
+        "9": "2",
+        "10": "1",
+        "11": "2",
+        "12": "2",
+        "13": "1",
+        "14": "2"
+      },
+      "plenoHome": "2",
+      "plenoAway": "0",
+      "dobles": [
+        {
+          "num": 6,
+          "signos": "1X"
+        },
+        {
+          "num": 8,
+          "signos": "1X"
+        }
+      ],
+      "triple": 1,
+      "razones": {
+        "1": "Partido muy igualado en las casas de apuestas. El Levante llega en descenso y con tres derrotas seguidas; el Alavés lleva seis partidos sin perder. Me inclino por la forma del Alavés, pero es el partido más abierto de la jornada: triple.",
+        "2": "El Villarreal llega con cinco victorias seguidas y en casa. El Rayo viene bien (dos victorias), pero el Villarreal es claro favorito.",
+        "3": "El líder visita al colista, que todavía no ha ganado. Aunque el Barça tenga bajas, la diferencia es enorme.",
+        "4": "El Betis viene de ganar al Atlético y en casa es fuerte; el Racing es de los que más goles encaja.",
+        "5": "El Atlético en casa contra un Valencia hundido en la parte baja y que marca muy poco.",
+        "6": "Partido abierto: los dos marcan y encajan casi siempre. Ligera ventaja del Depor por jugar en Riazor; doble 1X.",
+        "7": "La Real va en la zona alta y el Getafe es de los que menos goles marca de la liga.",
+        "8": "Segunda: dos equipos de la zona media-alta, sin datos claros de bajas. Le doy un poco de ventaja al Granada en casa; doble 1X.",
+        "9": "El Castellón está arriba en Segunda y es de los más sólidos; el Córdoba va en la zona media-baja. Apuesto por el visitante.",
+        "10": "El Mallorca en casa encaja muy poco y está en la zona de playoff; el Burgos es irregular fuera.",
+        "11": "El Barça femenino gana casi todo; el Valencia está en la parte baja de la Liga F.",
+        "12": "El Real Madrid femenino es el segundo de la Liga F y muy superior al Alavés.",
+        "13": "Duelo de la zona alta de la Liga F. La Real suele ir por delante del Atlético y juega en casa, pero es un partido igualado.",
+        "14": "El Sevilla está en la zona media-alta y el Espanyol más abajo. Ventaja visitante, sin seguridad.",
+        "15": "Pleno: el Madrid en el Bernabéu necesita ganar para no descolgarse del Barça; el Osasuna aún no ha ganado fuera en liga. 2-0."
+      },
+      "resumen": "Jornada con varios favoritos claros (Barça, Atlético, Betis y los dos grandes de la Liga F) y unos cuantos partidos abiertos. La mayor duda es el Levante-Alavés (triple); los dobles van a Riazor y al Granada-Girona de Segunda."
+    }
+  }
 }
