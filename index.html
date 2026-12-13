@@ -322,6 +322,10 @@
   .racha .V{background:rgba(61,107,74,.18);color:var(--green-deep);}
   .racha .E{background:rgba(43,38,32,.08);color:var(--ink-soft);box-shadow:inset 0 0 0 1px rgba(43,38,32,.25);}
   .racha .D{background:rgba(122,46,46,.14);color:var(--maroon-deep);}
+  /* 2.13.0: el más reciente va primero, con un recuadro, y debajo «▲ último» */
+  .racha i.ult{outline:1.5px solid var(--ink);outline-offset:1px;margin-right:2px;}
+  .rc{display:inline-block;text-align:left;}
+  .rc-ult{font-family:var(--font-mono);font-size:9px;color:var(--ink-soft);margin-top:3px;padding-left:4px;}
   .fx-u5{font-family:var(--font-mono);font-size:10px;color:var(--ink-soft);letter-spacing:.04em;margin-bottom:3px;}
   .fx-sec{border-top:1px dashed var(--line);margin-top:10px;padding-top:9px;}
   .fx-tit{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--maroon-deep);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;}
@@ -384,6 +388,7 @@
   .lg-eq{font-family:var(--font-body);font-size:13.5px;white-space:nowrap;}
   .lg-fm{white-space:nowrap;} .lg-fm i{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:2px;}
   .lg-fm .V{background:var(--green-ok);} .lg-fm .E{background:rgba(43,38,32,.3);} .lg-fm .D{background:var(--maroon);}
+  .lg-fm i.ult{outline:1px solid var(--ink);outline-offset:1px;margin-right:4px;}
   .lg-ley{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);margin-top:10px;align-items:center;}
   .lg-ley span{display:inline-flex;align-items:center;gap:5px;}
   .lg-z{display:inline-block;width:4px;height:13px;} .lg-z.z-arriba{background:var(--green-ok);} .lg-z.z-media{background:var(--brass);} .lg-z.z-baja{background:var(--maroon);}
@@ -572,7 +577,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.12.0';
+const APP_VERSION = '2.13.0';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -1208,6 +1213,95 @@ function cargarTabla(liga) {
   TABLAS_CARGANDO[liga] = p;
   return p;
 }
+/* ----- Racha de liga (2.13.0): los últimos 5 partidos DE LIGA de cada equipo, el más reciente primero.
+   Sale de los marcadores de ESPN de esa liga, día a día (sin Copa ni Europa: igual que BeSoccer en la pestaña
+   «Primera División» de cada partido). Un día ya terminado no cambia, así que se guarda en el móvil y luego
+   solo se vuelve a pedir lo reciente. Si algo falla, simplemente no salen los cuadraditos. ----- */
+const LS_RACHA = 'qlt_racha_v1';
+const RACHA = (() => { const c = parseJSON(store.get(LS_RACHA)); return (c && typeof c === 'object') ? c : {}; })();   // liga → { cal: { t, dias }, dias: { AAAAMMDD: { t, fin, p: [[idL, idV, gL, gV, hora]] } } }
+const RACHA_LISTA = {};      // liga → { t, por: { idEquipo: [{ r, rival, gf, gc }] } } (ya calculado en esta visita)
+const RACHA_CARGANDO = {};
+const noJugadoNombre = n => /POSTPON|CANCEL|ABANDON|SUSPEND|FORFEIT|DELAY/i.test(n || '');
+// Partidos ya jugados de un marcador. Aplazados, suspendidos y en juego no cuentan.
+function partidosLiga(js) {
+  const ev = (js && js.events) || [];
+  const p = ev.filter(e => e.status && e.status.type && e.status.type.state === 'post' && !noJugadoNombre(e.status.type.name)).map(e => {
+    const cs = (e.competitions && e.competitions[0] && e.competitions[0].competitors) || [];
+    const h = cs.find(x => x.homeAway === 'home'), a = cs.find(x => x.homeAway === 'away');
+    return h && a && h.team && a.team ? [String(h.team.id), String(a.team.id), Number(h.score), Number(a.score), Date.parse(e.date) || 0] : null;
+  }).filter(x => x && isFinite(x[2]) && isFinite(x[3]));
+  return { p, fin: ev.every(e => e.status && e.status.type && e.status.type.state === 'post') };
+}
+// Días con partidos de la liga hasta hoy, del más reciente al más antiguo (del calendario de ESPN; si no lo da, día a día).
+async function diasDeLiga(liga) {
+  const L = RACHA[liga] = RACHA[liga] || { dias: {} };
+  if (L.cal && Date.now() - L.cal.t < 12 * 3600e3) return L.cal.dias;
+  const hoy = ymdLocal(new Date());
+  let dias = [];
+  try {
+    const js = await jsonESPN(ESPN_BASE + liga + '/scoreboard?dates=' + hoy);
+    L.dias[hoy] = Object.assign({ t: Date.now() }, partidosLiga(js));
+    const cal = (js.leagues && js.leagues[0] && js.leagues[0].calendar) || [];
+    dias = cal.map(c => String(typeof c === 'string' ? c : (c && (c.startDate || c.value)) || '').slice(0, 10).replace(/-/g, '')).filter(d => /^\d{8}$/.test(d));
+  } catch (e) { /* sin calendario */ }
+  if (!dias.length) for (let k = 0; k < 70; k++) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - k); dias.push(ymdLocal(d)); }   // sin calendario: día a día, 10 semanas
+  dias = [...new Set(dias.concat([hoy]))].filter(d => d <= hoy).sort().reverse();
+  L.cal = { t: Date.now(), dias };
+  return dias;
+}
+function rachasCalculadas(L, dias) {
+  const por = {};
+  dias.forEach(d => {
+    const c = L.dias[d]; if (!c) return;
+    c.p.slice().sort((a, b) => b[4] - a[4]).forEach(([l, v, gl, gv]) => {
+      [[l, v, gl, gv], [v, l, gv, gl]].forEach(([yo, el, gf, gc]) => {
+        const x = por[yo] = por[yo] || [];
+        if (x.length < 5) x.push({ r: gf > gc ? 'V' : gf < gc ? 'D' : 'E', rival: el, gf, gc });
+      });
+    });
+  });
+  return por;
+}
+function rachasLiga(liga) {
+  const hecho = RACHA_LISTA[liga];
+  if (hecho && Date.now() - hecho.t < (hecho.fallo ? 2 : 10) * 60000) return Promise.resolve(hecho.por);
+  if (RACHA_CARGANDO[liga]) return RACHA_CARGANDO[liga];
+  const p = (async () => {
+    const T = await cargarTabla(liga).catch(() => null);
+    const equipos = T ? T.filas.map(f => f.id) : [];
+    const dias = await diasDeLiga(liga), L = RACHA[liga];
+    const hoy = ymdLocal(new Date()), ayer = ymdLocal(new Date(Date.now() - 864e5));
+    const caducado = d => { const c = L.dias[d]; if (!c) return true; const edad = Date.now() - c.t;
+      return d >= ayer ? edad > 10 * 60000 : (!c.fin && edad > 6 * 3600e3); };
+    let por = {}, pedidos = 0, fallos = 0;
+    // Del día más reciente hacia atrás, de 6 en 6, hasta que todos los equipos tengan sus 5 partidos.
+    for (let i = 0; i < dias.length && i < 60; i += 6) {
+      const lote = dias.slice(i, i + 6).filter(caducado);
+      await Promise.all(lote.map(d => jsonESPN(ESPN_BASE + liga + '/scoreboard?dates=' + d)
+        .then(js => { L.dias[d] = Object.assign({ t: Date.now() }, partidosLiga(js)); }, () => { fallos++; })));
+      pedidos += lote.length;
+      por = rachasCalculadas(L, dias.slice(0, i + 6));
+      const ids = equipos.length ? equipos : Object.keys(por);
+      if (ids.length && ids.every(id => (por[id] || []).length >= 5) && (equipos.length || i >= 12)) break;
+    }
+    if (pedidos && fallos === pedidos) throw new Error('sin conexión con ESPN');
+    // Lo de hace más de 10 meses ya no hace falta
+    const lim = ymdLocal(new Date(Date.now() - 300 * 864e5));
+    Object.keys(L.dias).forEach(d => { if (d < lim) delete L.dias[d]; });
+    store.set(LS_RACHA, JSON.stringify(RACHA));
+    RACHA_LISTA[liga] = { t: Date.now(), por };
+    return por;
+  })().catch(e => { RACHA_LISTA[liga] = { t: Date.now(), por: (RACHA_LISTA[liga] && RACHA_LISTA[liga].por) || {}, fallo: true }; return RACHA_LISTA[liga].por; })
+    .finally(() => { delete RACHA_CARGANDO[liga]; });
+  RACHA_CARGANDO[liga] = p;
+  return p;
+}
+const nombreEquipoId = (liga, id) => { const T = TABLAS[liga], f = T && T.filas.find(x => x.id === String(id)); return f ? f.corto : ''; };
+// Cuadraditos de la racha. El primero es el último partido (con un recuadro); en la ficha, además, «▲ último» debajo.
+function rachaHTML(forma, liga, conEtiqueta) {
+  const cuad = forma.map((x, i) => `<i class="${x.r}${i === 0 ? ' ult' : ''}" title="${esc(nombreEquipoId(liga, x.rival))} ${x.gf}-${x.gc}">${conEtiqueta ? x.r : ''}</i>`).join('');
+  return conEtiqueta ? `<div class="rc"><div class="racha">${cuad}</div><div class="rc-ult">▲ último</div></div>` : cuad;
+}
 const ligasDe = nombre => eqNorm(nombre).fem ? ['esp.w.1'] : ['esp.1', 'esp.2'];
 // Busca un equipo de la quiniela en las clasificaciones ya cargadas (mismo emparejado de nombres que para los marcadores).
 // Emparejado más estricto que el de los marcadores (aquí se compara un solo equipo, no la pareja):
@@ -1323,15 +1417,14 @@ async function datosFichaESPN(j, num) {
   const d = { liga: '', local: eq(eL, m.home), visit: eq(eV, m.away), h2h: null, cuotas: null, lae: null, at: Date.now() };
   const ligaL = eL && eL.liga, ligaV = eV && eV.liga;
   d.liga = ligaL && ligaV && ligaL !== ligaV ? `${LIGA_NOMBRE[ligaL]} – ${LIGA_NOMBRE[ligaV]}` : LIGA_NOMBRE[ligaL || ligaV];
+  // Racha: últimos 5 de liga de cada equipo, en su propia liga (se pide a la vez que lo demás).
+  const rachaP = Promise.all([eL, eV].map(e => e && e.liga ? rachasLiga(e.liga).then(por => por[e.id] || [], () => []) : Promise.resolve([])));
+  const conRacha = async () => { const [rl, rv] = await rachaP; d.local.forma = rl; d.visit.forma = rv; return d; };
   const p = await buscarPartido(eL, eV, m.home, m.away).catch(() => null);
-  if (!p) return d;
+  if (!p) return conRacha();
   if (p.liga.indexOf('copa') !== -1) d.liga = LIGA_NOMBRE[p.liga] || d.liga;
-  let sm; try { sm = await jsonESPN(ESPN_BASE + p.liga + '/summary?event=' + p.id); } catch (e) { return d; }
+  let sm; try { sm = await jsonESPN(ESPN_BASE + p.liga + '/summary?event=' + p.id); } catch (e) { return conRacha(); }
   const lado = id => id && d.local.id === String(id) ? d.local : id && d.visit.id === String(id) ? d.visit : null;
-  (sm.lastFiveGames || []).forEach(t => {
-    const x = lado(t.team && t.team.id) || ((t.team && simTabla(eqNorm(m.home).toks, eqNorm(t.team.displayName).toks) >= 0.6) ? d.local : (t.team && simTabla(eqNorm(m.away).toks, eqNorm(t.team.displayName).toks) >= 0.6) ? d.visit : null);
-    if (x) x.forma = (t.events || []).map(e => ({ W: 'V', D: 'E', L: 'D' }[e.gameResult])).filter(Boolean).slice(-5);
-  });
   const serie = (sm.seasonseries || [])[0];
   d.h2h = ((serie && serie.events) || []).filter(e => (e.status || (e.statusType && e.statusType.state)) === 'post' || (e.statusType && e.statusType.completed))
     .slice(0, 5).map(e => {
@@ -1348,7 +1441,7 @@ async function datosFichaESPN(j, num) {
     const alReves = d.local.id && sm.header && sm.header.competitions && (sm.header.competitions[0].competitors || []).some(c => c.homeAway === 'away' && String(c.id) === d.local.id);
     if (c1 && cx && c2) d.cuotas = alReves ? { '1': c2, X: cx, '2': c1 } : { '1': c1, X: cx, '2': c2 };
   }
-  return d;
+  return conRacha();
 }
 function pedirFicha(num) {
   const j = activeJ(); if (!j) return;
@@ -1366,7 +1459,7 @@ function fichaHTML(num) {
   const d = F.d;
   if (!d) return caja(`<p class="fx-vacio">ESPN no tiene datos de estos equipos.</p>`);
   const eq = t => `<div class="fx-eq"><div class="nom">${esc(t.nombre)}</div>${t.pos ? `<div class="fx-n">${t.pos}<span class="o">º</span></div>
-    <div class="pts">${t.pts} pts · ${d.local.liga && d.visit.liga && d.local.liga !== d.visit.liga ? LIGA_NOMBRE[t.liga] : t.pj + ' PJ'}</div>` : `<div class="fx-n">–</div><div class="pts">sin clasificación</div>`}${t.forma.length ? `<div class="fx-u5">últimos ${t.forma.length} partidos</div><div class="racha">${t.forma.map(x => `<i class="${x}">${x}</i>`).join('')}</div>` : ''}</div>`;
+    <div class="pts">${t.pts} pts · ${d.local.liga && d.visit.liga && d.local.liga !== d.visit.liga ? LIGA_NOMBRE[t.liga] : t.pj + ' PJ'}</div>` : `<div class="fx-n">–</div><div class="pts">sin clasificación</div>`}${t.forma.length ? `<div class="fx-u5">últimos ${t.forma.length} de liga</div>${rachaHTML(t.forma, t.liga, true)}` : ''}</div>`;
   let h = `<div class="fx-tit" style="margin:0">${esc(d.liga || '')}<span>clasificación</span></div>
     <div class="fx-dos">${eq(d.local)}<div class="fx-vs">vs</div>${eq(d.visit)}</div>`;
   if (d.h2h) {
@@ -2381,18 +2474,20 @@ function renderLigas() {
   if (!T) tabla = `<div class="sk"></div><div class="sk s"></div><div class="sk"></div>`;
   else {
     const sel = (L.eventos || []).find(e => e.id === S.ligaSel), ids = sel ? [sel.idL, sel.idV] : [];
-    const forma = {};
-    (L.eventos || []).forEach(e => { if (e.formaL) forma[e.idL] = e.formaL; if (e.formaV) forma[e.idV] = e.formaV; });
+    // 2.13.0: últimos 5 de liga (no de todas las competiciones). La tabla sale ya; los cuadraditos, en cuanto llegan.
+    const RL = RACHA_LISTA[liga], racha = (RL && RL.por) || {};
+    if ((!RL || Date.now() - RL.t > (RL.fallo ? 2 : 10) * 60000) && !RACHA_CARGANDO[liga])
+      rachasLiga(liga).then(() => { if (S.tab === 'ligas' && S.liga === liga) renderLigas(); });
     const zonas = {};
     const filas = T.filas.map(f => {
       const zc = ZONA_CLASE(f.zona); if (f.zona) zonas[zc] = zonas[zc] || new Set(), zonas[zc].add(ZONA_TXT[f.zona.txt] || f.zona.txt);
-      const fm = (forma[f.id] || '').slice(-5).split('').map(x => ({ W: 'V', D: 'E', L: 'D' }[x])).filter(Boolean);
       return `<tr class="${ids.includes(f.id) ? 'sel' : ''}"><td class="lg-pos ${zc}">${f.pos}</td>
         <td class="lg-eq">${esc(f.corto)}</td>
         <td class="num xl">${f.g}-${f.e}-${f.p}</td><td class="num">${f.pj}</td><td class="num">${f.gf - f.gc > 0 ? '+' : ''}${f.gf - f.gc}</td><td class="num"><b>${f.pts}</b></td>
-        <td class="lg-fm">${fm.map(x => `<i class="${x}"></i>`).join('')}</td></tr>`;
+        <td class="lg-fm">${rachaHTML(racha[f.id] || [], liga, false)}</td></tr>`;
     }).join('');
-    const ley = ['z-arriba', 'z-media', 'z-baja'].filter(z => zonas[z]).map(z => `<span><i class="lg-z ${z}"></i>${esc([...zonas[z]].join(' / '))}</span>`).join('');
+    const ley = ['z-arriba', 'z-media', 'z-baja'].filter(z => zonas[z]).map(z => `<span><i class="lg-z ${z}"></i>${esc([...zonas[z]].join(' / '))}</span>`).join('')
+      + (Object.keys(racha).length ? `<span class="lg-fm"><i class="V ult"></i>último</span>` : '');
     tabla = `<table class="tbl lg-tabla"><thead><tr><th>#</th><th>Equipo</th><th class="num xl">G-E-P</th><th class="num">PJ</th><th class="num">DG</th><th class="num">Pts</th><th>Últ. 5</th></tr></thead><tbody>${filas}</tbody></table>
       <div class="lg-ley">${ley}</div>`;
   }
