@@ -205,6 +205,53 @@
   .bt-ley{display:inline-block;font-family:var(--font-mono);font-size:11.5px;padding:0 5px;border-radius:2px;border:1px solid var(--line);}
   .bt-det{margin-top:12px;padding:12px 10px;border:1.5px solid var(--ink);border-radius:2px;background:rgba(255,255,255,.3);}
   @media (max-width:640px){ .grid.bt{--lblw:78px;} }
+  /* ---------- Ranking (2.14.0) ---------- */
+  .podio{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:8px;align-items:end;margin:16px 0 4px;border-bottom:2px solid var(--ink);}
+  .podio button, .rk{background:none;border:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;color:var(--ink);}
+  .podio button{display:flex;flex-direction:column;align-items:center;min-width:0;}
+  .podio .n{font-family:var(--font-display);font-size:16px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+  .podio .p1 .n{font-size:21px;}
+  .fl{font-family:var(--font-mono);font-size:15px;line-height:1;color:var(--maroon-deep);}
+  .fl::before{content:"▾";} [aria-expanded="true"] .fl::before{content:"▴";}
+  .podio .n{margin-bottom:7px;}
+  .podio .esc{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:9px;background:var(--cream-2);border:1.5px solid var(--ink);border-bottom:none;border-radius:3px 3px 0 0;font-family:var(--font-mono);}
+  .podio .esc b{font-family:var(--font-display);font-weight:400;font-size:24px;line-height:1;}
+  .podio .esc small{font-size:11.5px;color:var(--ink-soft);margin-top:4px;}
+  .podio .h1{height:112px;} .podio .h2{height:90px;} .podio .h3{height:76px;}
+  .podio .esc .fl{margin-top:5px;} .podio .h1 .fl{color:var(--cream);margin-top:8px;}
+  .podio .h1{background:var(--maroon-deep);border-color:var(--maroon-deep);color:var(--cream);}
+  .podio .h1 b{font-size:32px;} .podio .h1 small{color:var(--cream-2);}
+  .podio .me .n{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;}
+  .rk{width:100%;display:grid;grid-template-columns:26px minmax(0,1fr) auto 38px 14px;gap:4px 8px;align-items:center;text-align:left;padding:11px 2px 10px;border-bottom:1px dashed var(--line);font-family:var(--font-mono);}
+  .rk.me{background:rgba(168,130,60,.14);}
+  .rk .ps{font-size:13px;color:var(--ink-soft);}
+  .rk .n{font-family:var(--font-body);font-size:16px;}
+  .rk .fl{text-align:right;}
+  .rk .a{font-weight:700;font-size:15px;text-align:right;}
+  .rk .pc{font-size:12.5px;color:var(--ink-soft);text-align:right;}
+  .rk .brr{grid-column:2 / 6;height:4px;background:rgba(43,38,32,.1);border-radius:2px;}
+  .rk .brr i{display:block;height:100%;background:var(--maroon);border-radius:2px;}
+  .rk-d{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px 14px;padding:11px 12px;margin:0 0 2px;background:rgba(255,255,255,.38);border:1px solid var(--line);border-top:none;font-family:var(--font-mono);font-size:13.5px;line-height:1.35;}
+  .rk-d[hidden]{display:none;}
+  .rk-d .tit{grid-column:1 / -1;font-family:var(--font-body);font-size:16px;}
+  .rk-d .gan{grid-column:1 / -1;border-top:1px dashed var(--line);padding-top:9px;}
+  .podio + .rk-d, .podio ~ .rk-d.pd{border-top:none;}
+  .rk-d span{display:block;font-size:11px;color:var(--ink-soft);}
+  .rk-pie details.mini{margin-top:8px;} .rk-pie .hint{margin:4px 0 0;}
+  .cifras{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0 4px;}
+  .cifras div{font-family:var(--font-mono);font-size:11.5px;line-height:1.4;color:var(--ink-soft);padding:0 8px;border-left:1px dashed var(--line);}
+  .cifras div:first-child{border-left:none;padding-left:0;}
+  .cifras b{display:block;font-family:var(--font-display);font-weight:400;font-size:24px;line-height:1.15;color:var(--ink);white-space:nowrap;}
+  .barras{position:relative;display:flex;align-items:flex-end;gap:4px;height:142px;margin:20px 0 0;border-bottom:1.5px solid var(--ink);}
+  .barras .b{flex:1;max-width:46px;position:relative;z-index:1;background:#b3a590;border-radius:3px 3px 0 0;font-family:var(--font-mono);}
+  .barras .b.o{background:var(--brass-deep);} .barras .b.v.o{background:rgba(124,94,40,.25);border-color:var(--brass-deep);}
+  .barras .b.v{background:transparent;border:1.5px dashed var(--ink-soft);border-bottom:none;}
+  .barras .b em{position:absolute;left:-4px;right:-4px;top:-17px;text-align:center;font-style:normal;font-size:12px;color:var(--ink-soft);}
+  .barras .b.o em{color:var(--ink);font-weight:700;}
+  .ejes{display:flex;gap:4px;font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);margin:4px 0 6px;}
+  .ejes span{flex:1;max-width:46px;text-align:center;}
+  .ley-o{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--brass-deep);margin-right:6px;}
+  .total-e{font-family:var(--font-display);font-size:34px;line-height:1.1;margin:8px 0 2px;}
   /* ClaudIA (fuera de concurso) */
   .tbl tr.ia td{background:rgba(43,38,32,.045);color:var(--ink-soft);font-style:italic;}
   .tbl tr.ia td b{color:var(--ink);font-style:normal;}
@@ -582,7 +629,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.13.1';
+const APP_VERSION = '2.14.0';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -882,7 +929,7 @@ const S = {
   me: '', showNames: false, showMv: false,
   vote: { jid: null, picks: {}, ph: null, pa: null, dirty: false, sending: false, tried: false },
   op: { jid: null, d: [{ num: '', signos: '' }, { num: '', signos: '' }], t: '', dirty: false, sending: false },
-  jview: null, btVer: null,
+  jview: null, btVer: null, rkVer: null,
   admin: { pw: null, open: { estado: true, res: true }, res: null, comb: null, msgs: {}, backup: null },
   timings: [],
   ultimoSello: 0,     // cuándo confirmó el servidor el último sello en este móvil (2.12.0)
@@ -2024,25 +2071,6 @@ function detalleBoletoHTML(clave) {
       <p class="hint" style="margin:8px 0 0">Verde = acierto · rojo = fallo.</p>
     </div>`;
 }
-// ClaudIA contra cada uno, solo en las jornadas en las que ya se ve su predicción.
-function iaComparativa(d) {
-  const js = d.jornadas.filter(j => iaVisible(j) && iaDe(j) && j.estado.decididos > 0);
-  if (!js.length) return null;
-  const ia = { aciertos: 0, decididos: 0, plenos: 0, jornadas: js.length };
-  const vs = {}, pena = { name: 'La peña · lo más votado', a: 0, ia: 0, d: 0, g: 0, e: 0, p: 0 };
-  js.forEach(j => {
-    const r = aciertosIndiv(j, iaDe(j)), fin = j.estado.decididos === j.matches.length;
-    ia.aciertos += r.aciertos; ia.decididos += r.decididos; if (r.plenoOk) ia.plenos++;
-    const cara = (v, suyos) => { if (!fin) return; if (r.aciertos > suyos) v.g++; else if (r.aciertos === suyos) v.e++; else v.p++; };
-    (j.porParticipante || []).forEach(p => {
-      const v = vs[p.name] = vs[p.name] || { name: p.name, a: 0, ia: 0, d: 0, g: 0, e: 0, p: 0 };
-      v.a += p.aciertos; v.ia += r.aciertos; v.d += p.decididos; cara(v, p.aciertos);
-    });
-    if (j.grupo && j.grupo.decididos) { pena.a += j.grupo.aciertos; pena.ia += r.aciertos; pena.d += j.grupo.decididos; cara(pena, j.grupo.aciertos); }
-  });
-  const filas = Object.values(vs).sort((a, b) => pct(b.a, b.d) - pct(a.a, a.d) || b.a - a.a);
-  return { ia, filas, pena };
-}
 // Tarjeta plegada de la pestaña Jornada con el voto, el boleto y los motivos de ClaudIA.
 function iaAnalisisHTML(j, c) {
   const real = j.resultado.picks, ind = aciertosIndiv(j, c), bol = aciertosBoleto(j, c.picks, c);
@@ -2318,28 +2346,37 @@ function renderClasif() {
     const ci = j.combiInfo; let a8 = '—';
     if (ci.totalOcho === 8) a8 = ci.decididos8 < 8 ? `${ci.aciertos8}/${ci.decididos8}…` : (ci.aciertos8 === 8 ? '🏆' : `${ci.aciertos8}/8`);
     else if (ci.totalOcho > 0) a8 = `${ci.totalOcho}/8 eleg.`;
-    return `<tr><td>${esc(j.label)}</td><td class="num">${ci.aciertos}/${ci.decididos}</td><td class="num">${a8}</td><td class="num">${!ci.plenoDecidido ? '·' : (ci.plenoOk ? '✅' : '—')}</td><td class="num">${j.id in premioDe ? `<b class="ok-txt">${premioDe[j.id].toFixed(2)} €</b>` : '<span class="muted">·</span>'}</td></tr>`;
+    return `<tr><td>${esc(j.label)}</td><td class="num">${ci.aciertos}/${ci.decididos}</td><td class="num">${a8}</td><td class="num">${!ci.plenoDecidido ? '·' : (ci.plenoOk ? '✅' : '—')}</td><td class="num">${j.id in premioDe ? `<b class="ok-txt">${premioDe[j.id].toFixed(2).replace('.', ',')} €</b>` : '<span class="muted">·</span>'}</td></tr>`;
   }).join('');
   const bj = boletosPorJornada(d), hayProp = !!bj, conDT = hayProp ? totalesConDT(d) : {};
-  const clasRows = c.clasificacion.map((r, i) => `
-    <tr class="${r.name === S.me ? 'me' : ''}"><td style="width:28px"><span class="pos">${i + 1}</span></td>
-      <td>${esc(r.name)}<div class="sub">${r.jornadas} jorn. · mejor ${r.mejor ? `${r.mejor.aciertos} (${esc(shortLabel(r.mejor.label))})` : '-'} · peor ${peores[r.name] ? `${peores[r.name].aciertos} (${esc(shortLabel(peores[r.name].label))})` : '-'}</div></td>
-      <td class="num xl">${r.jornadas}</td>
-      <td class="num"><b>${r.aciertos}</b>/${r.decididos}</td>
-      <td class="num">${r.decididos ? Math.round(r.aciertos / r.decididos * 100) : 0}%</td>
-      ${hayProp ? `<td class="num">${conDT[r.name] ? `<b>${conDT[r.name].aciertos}</b><span class="xl">/${conDT[r.name].decididos}</span>` : '-'}</td>` : ''}
-      <td class="num">${r.plenos}</td>
-      <td class="xl">${r.mejor ? `${r.mejor.aciertos} (${esc(r.mejor.label)})` : '-'}</td>
-      <td class="xl">${peores[r.name] ? `${peores[r.name].aciertos} (${esc(peores[r.name].label)})` : '-'}</td></tr>`).join('');
+  // Jornadas ganadas: las mismas que los oros del servidor (el que más acierta en una jornada terminada; si empatan, todos).
+  const oros = {}, ganadas = {}; c.medallero.forEach(m => { oros[m.name] = m.oro; });
+  d.jornadas.filter(j => j.matches.length && j.estado.decididos === j.matches.length).sort((a, b) => a.numero - b.numero).forEach(j => {
+    const ps = j.porParticipante || [], max = Math.max(...ps.map(p => p.aciertos));
+    ps.forEach(p => { if (p.aciertos === max) (ganadas[p.name] = ganadas[p.name] || []).push(shortLabel(j.label)); });
+  });
+  const ganadasTxt = n => { const g = oros[n] || 0, l = ganadas[n] || []; return !g ? 'ninguna todavía' : `🥇 ${g}${l.length === g ? ` <small>(${esc(l.join(', '))})</small>` : ''}`; };
+  const L = c.clasificacion, pctDe = r => r.decididos ? Math.round(r.aciertos / r.decididos * 100) : 0;
+  const puesto = i => L.findIndex(x => x.aciertos === L[i].aciertos) + 1;   // empatados a aciertos, mismo puesto
+  const mejorPeor = x => x ? `${x.aciertos} <small>(${esc(shortLabel(x.label))})</small>` : '-';
+  const detalle = (r, pod) => `<div class="rk-d ${pod ? 'pd' : ''}" data-det="${esc(r.name)}" ${S.rkVer === r.name ? '' : 'hidden'}>${pod ? `<div class="tit">${esc(r.name)}</div>` : ''}<div><span>Plenos</span>${r.plenos}</div><div><span>Mejor jornada</span>${mejorPeor(r.mejor)}</div><div><span>Peor jornada</span>${mejorPeor(peores[r.name])}</div><div><span>Jornadas</span>${r.jornadas}</div><div><span>Partidos</span>${r.aciertos} de ${r.decididos}</div>${hayProp && conDT[r.name] ? `<div><span>Con dobles y triple</span>${conDT[r.name].aciertos}</div>` : ''}<div class="gan"><span>Jornadas ganadas</span>${ganadasTxt(r.name)}</div></div>`;
+  const abre = r => `data-act="rkVer" data-k="${esc(r.name)}" aria-expanded="${S.rkVer === r.name}"`;
+  const enPodio = L.length >= 3 ? 3 : 0;
+  const podio = enPodio ? `<div class="podio">${[1, 0, 2].map(i => { const r = L[i], p = puesto(i); return `<button type="button" class="p${p} ${r.name === S.me ? 'me' : ''}" ${abre(r)}><span class="n">${esc(r.name)}</span><span class="esc h${p}"><b>${r.aciertos}</b><small>${p}º · ${pctDe(r)}%</small><span class="fl"></span></span></button>`; }).join('')}</div>` + L.slice(0, 3).map(r => detalle(r, true)).join('') : '';
+  const clasRows = podio + L.slice(enPodio).map((r, k) => `<button type="button" class="rk ${r.name === S.me ? 'me' : ''}" ${abre(r)}><span class="ps">${puesto(k + enPodio)}º</span><span class="n">${esc(r.name)}</span><span class="a">${r.aciertos}</span><span class="pc">${pctDe(r)}%</span><span class="fl"></span><span class="brr"><i style="width:${L[0].aciertos ? r.aciertos / L[0].aciertos * 100 : 0}%"></i></span></button>${detalle(r)}`).join('');
+  const eur = n => n.toFixed(2).replace('.', ',') + ' €';
   const euros = arr => arr.reduce((s, p) => s + (Number(p.importe) || 0), 0);
   const pT = d.premios.filter(p => p.jornadaId), pH = d.premios.filter(p => !p.jornadaId);
-  const resumenPremios = !d.premios.length ? 'Todavía no se ha registrado ningún premio.'
-    : `<b>${pT.length}</b> premio(s) · <b>${euros(pT).toFixed(2)} €</b> esta temporada.` +
-      (pH.length ? `<br><b>${pH.length}</b> premio(s) · <b>${euros(pH).toFixed(2)} €</b> arrastrados de antes.` : '') +
-      `<br>Total: <b>${d.premios.length}</b> premio(s) · <b>${euros(d.premios).toFixed(2)} €</b>.`;
-  const r = c.rachaIndividual;
+  // Boleto real: resumen y una barra por jornada (las 15 últimas; todas, en la tabla plegada)
+  const cerr = conCombi.filter(j => j.combiInfo.decididos === j.matches.length && j.matches.length);
+  const mejorB = Math.max(0, ...cerr.map(j => j.combiInfo.aciertos)), vecesB = cerr.filter(j => j.combiInfo.aciertos === mejorB).length;
+  const ult = conCombi.filter(j => j.combiInfo.decididos).slice(-15);
+  const resumenBoleto = !ult.length ? '' : `${cerr.length ? `<div class="cifras"><div><b>${(cerr.reduce((x, j) => x + j.combiInfo.aciertos, 0) / cerr.length).toFixed(1).replace('.', ',')}</b>aciertos de media</div><div><b>${mejorB}</b>el mejor${vecesB > 1 ? ` (${vecesB} veces)` : ''}</div><div><b>${cerr.filter(j => j.combiInfo.plenoOk).length}</b>plenos acertados</div></div>` : ''}
+      <div class="barras">${ult.map(j => `<div class="b ${j.combiInfo.decididos < j.matches.length ? 'v' : ''} ${j.combiInfo.aciertos >= 10 ? 'o' : ''}" style="height:${j.combiInfo.aciertos / 14 * 100}%" title="${esc(j.label)}: ${j.combiInfo.aciertos} de ${j.combiInfo.decididos}"><em>${j.combiInfo.aciertos}</em></div>`).join('')}</div>
+      <div class="ejes">${ult.map(j => `<span>${esc(String(j.numero))}</span>`).join('')}</div>
+      <p class="hint" style="margin:0 0 4px"><i class="ley-o"></i>10 o más aciertos. Abajo, el número de jornada.${ult.some(j => j.combiInfo.decididos < j.matches.length) ? ' De rayas, la que está en juego.' : ''}</p>`;
   const fold = (id, title, body) => `<details class="card fold" data-fold="${id}" ${S.admin.open[id] ? 'open' : ''}><summary><h2>${title}</h2></summary><div class="fold-body">${body}</div></details>`;
-  let boletoTuyo = '', contraIA = '';
+  let boletoTuyo = '';
   if (bj) {
     const gente = d.participantes, conIA = bj.filas.some(f => f.ia);
     const celda = (x, real, clave, extra) => {
@@ -2361,41 +2398,24 @@ function renderClasif() {
       <p class="hint" style="margin:8px 0 0"><span class="bt-ley premio">12</span> 10 o más: habría premio · 🏆 los 14 (⭐ y además el pleno) · <span class="bt-ley mejor">12</span> mejor que el boleto real · <span class="bt-ley simple">9</span> sin propuesta (a simple) · <span class="muted">·</span> no votó. <b>Toca una casilla</b> para ver ese boleto.</p>
       <div id="btDet">${S.btVer ? detalleBoletoHTML(S.btVer) : ''}</div>`);
   }
-  const ci = iaComparativa(d);
-  if (ci) {
-    const filaV = (v, cls) => `<tr class="${cls || ''}"><td>${esc(v.name)}</td><td class="num"><b>${v.a}</b></td><td class="num">${v.ia}</td><td class="num">${v.g + v.e + v.p ? `${v.g}-${v.e}-${v.p}` : '·'}</td></tr>`;
-    contraIA = fold('iaRanking', '🤖 ClaudIA contra la peña', `
-      <p class="hint">ClaudIA es la predicción de Claude, fuera de concurso: no cuenta para nada. Aquí solo entran las jornadas en las que ya se ve su predicción (con el boleto real sellado).</p>
-      <div class="live-sum"><span>ClaudIA <b>${ci.ia.aciertos}/${ci.ia.decididos}</b> (${pct(ci.ia.aciertos, ci.ia.decididos)}%)</span><span><b>${ci.ia.jornadas}</b> jornada${ci.ia.jornadas === 1 ? '' : 's'}</span><span>Plenos <b>${ci.ia.plenos}</b></span></div>
-      <table class="tbl"><thead><tr><th>Jugador</th><th class="num">Suyos</th><th class="num">ClaudIA</th><th class="num" title="Jornadas terminadas: ClaudIA gana-empata-pierde">G-E-P</th></tr></thead>
-      <tbody>${ci.filas.map(v => filaV(v, v.name === S.me ? 'me' : '')).join('')}${ci.pena.d ? filaV(ci.pena, 'ref') : ''}</tbody></table>
-      <p class="hint" style="margin:8px 0 0">Suyos y ClaudIA: aciertos en las mismas jornadas. G-E-P: jornadas terminadas en las que ClaudIA acertó más, igual o menos que esa persona. En «lo más votado», los empates (p. ej. 1X) cuentan como acierto, como en el resto de la web.</p>`);
-  }
   cargarClaudIA();
   root.innerHTML = `
-    <div class="card"><h2>Quiniela_LT · boleto real</h2>
-      <p class="hint">Lo que acertó el boleto físico (dobles, triple y Acierta8). Es lo que decide si hay premio.</p>
-      ${conCombi.length ? `<table class="tbl"><thead><tr><th>Jornada</th><th class="num">Aciertos</th><th class="num">Acierta8</th><th class="num">Pleno</th><th class="num">Premios</th></tr></thead><tbody>${combiRows}</tbody></table>` : '<p class="empty">Aún no hay ningún boleto real registrado.</p>'}
+    <div class="card"><h2>Clasificación</h2>
+      <p class="hint" style="margin:0">Aciertos de la temporada. Toca un nombre para ver más.</p>
+      ${L.length ? clasRows : '<p class="empty">Todavía no hay resultados.</p>'}
+      <div class="rk-pie"><details class="mini" data-fold="rkComo" ${S.admin.open.rkComo ? 'open' : ''}><summary>¿Cómo se cuenta?</summary><p class="hint">Cuenta el voto de cada uno, sin dobles ni triple, en los partidos ya decididos. El pleno va aparte. Jornada ganada: la de quien más acierta al terminar los 14 partidos; si empatan varios, la ganan todos.${hayProp ? ` «Con dobles y triple» son los mismos partidos contando sus propuestas desde la ${esc(bj.desde.label)}; no cambia el orden.` : ''}</p></details></div>
     </div>
-    <div class="card"><h2>Clasificación general</h2>
-      <p class="hint">Voto individual, solo partidos ya decididos. El pleno va aparte. La peor jornada solo cuenta jornadas terminadas.${hayProp ? ` <b>Con D/T</b>: los mismos partidos contando sus dobles y su triple (desde la ${esc(bj.desde.label)}; antes, su voto). No cambia el orden.` : ''}</p>
-      ${c.clasificacion.length ? `<table class="tbl"><thead><tr><th>#</th><th>Jugador</th><th class="num xl">Jorn.</th><th class="num">Aciertos</th><th class="num">%</th>${hayProp ? '<th class="num">Con D/T</th>' : ''}<th class="num">Plenos</th><th class="xl">Mejor</th><th class="xl">Peor</th></tr></thead><tbody>${clasRows}</tbody></table>` : '<p class="empty">Todavía no hay resultados.</p>'}
+    <div class="card"><h2>Boleto real</h2>
+      ${conCombi.length ? `${resumenBoleto}<details class="mini" data-fold="rkBoleto" ${S.admin.open.rkBoleto ? 'open' : ''}><summary>Ver todas las jornadas</summary><table class="tbl"><thead><tr><th>Jornada</th><th class="num">Aciertos</th><th class="num">Acierta8</th><th class="num">Pleno</th><th class="num">Premios</th></tr></thead><tbody>${combiRows}</tbody></table></details>` : '<p class="empty">Aún no hay ningún boleto real registrado.</p>'}
     </div>
-    ${boletoTuyo}${contraIA}
-    <div class="card"><h2>Medallero</h2>
-      <p class="hint">Medallas por jornada terminada (14/14), según el voto individual.</p>
-      ${c.medallero.length ? `<table class="tbl"><thead><tr><th>Jugador</th><th class="num">🥇</th><th class="num">🥈</th><th class="num">🥉</th></tr></thead><tbody>${c.medallero.map(m => `<tr class="${m.name === S.me ? 'me' : ''}"><td>${esc(m.name)}</td><td class="num">${m.oro}</td><td class="num">${m.plata}</td><td class="num">${m.bronce}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">Todavía no hay jornadas terminadas.</p>'}
-    </div>
-    <div class="card"><h2>Rachas</h2>
-      <p class="mono" style="font-size:13px;margin:4px 0">🔥 Mejor racha: ${r && r.mejor > 0 ? `<b>${esc(r.name)}</b> — ${r.mejor} jornada(s) seguidas como el que más acierta` : 'todavía ninguna'}</p>
-    </div>
+    ${boletoTuyo}
     <div class="card"><h2>Turnos</h2>
       ${rondaListaHTML(d.rondaEstado)}
-      ${d.turnos.length ? `<details class="mini"><summary>Ver los ${d.turnos.length} turnos registrados</summary><table class="tbl"><tbody>${d.turnos.map(t => `<tr><td>${esc(t.jornadaLabel)}${t.jornadaId ? '' : '<span class="hist">hist.</span>'}</td><td>${esc(t.persona)}</td></tr>`).join('')}</tbody></table></details>` : ''}
+      ${d.turnos.length ? `<details class="mini" data-fold="rkTurnos" ${S.admin.open.rkTurnos ? 'open' : ''}><summary>Ver los ${d.turnos.length} turnos registrados</summary><table class="tbl"><tbody>${d.turnos.map(t => `<tr><td>${esc(t.jornadaLabel)}${t.jornadaId ? '' : '<span class="hist">hist.</span>'}</td><td>${esc(t.persona)}</td></tr>`).join('')}</tbody></table></details>` : ''}
     </div>
     <div class="card"><h2>Premios</h2>
-      <p class="hint">${resumenPremios}</p>
-      ${d.premios.length ? `<table class="tbl"><thead><tr><th>Jornada</th><th class="num">Aciertos</th><th class="num">Importe</th><th>Cobró</th></tr></thead><tbody>${d.premios.map(p => `<tr><td>${esc(p.jornadaLabel)}${p.jornadaId ? '' : '<span class="hist">hist.</span>'}</td><td class="num">${esc(p.aciertos)}</td><td class="num">${Number(p.importe).toFixed(2)} €</td><td>${esc(p.cobradoPor)}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${d.premios.length ? `<p class="total-e">${eur(euros(d.premios))}</p><p class="hint" style="margin-bottom:4px">${eur(euros(pT))} esta temporada${pH.length ? ` y ${eur(euros(pH))} de antes` : ''}.</p>
+      <details class="mini" data-fold="rkPremios" ${S.admin.open.rkPremios ? 'open' : ''}><summary>Ver ${d.premios.length === 1 ? 'el premio' : `los ${d.premios.length} premios`}</summary><table class="tbl"><thead><tr><th>Jornada</th><th class="num">Aciertos</th><th class="num">Importe</th><th>Cobró</th></tr></thead><tbody>${d.premios.map(p => `<tr><td>${esc(p.jornadaLabel)}${p.jornadaId ? '' : '<span class="hist">hist.</span>'}</td><td class="num">${esc(p.aciertos)}</td><td class="num">${eur(Number(p.importe))}</td><td>${esc(p.cobradoPor)}</td></tr>`).join('')}</tbody></table></details>` : '<p class="hint">Todavía no se ha registrado ningún premio.</p>'}
     </div>`;
 }
 
@@ -2878,6 +2898,12 @@ const ACTIONS = {
   installNow: () => { if (!installPrompt) return; installPrompt.prompt(); installPrompt.userChoice.then(() => { installPrompt = null; const el = $('#j-install'); if (el) el.innerHTML = installHTML(); }); },
   installNo: () => { store.set('qlt_install_no', '1'); const el = $('#j-install'); if (el) el.innerHTML = ''; },
   opSig: el => { if (S.vote.sending) return; const j = activeJ(); const o = opinionState(j); o.d[+el.dataset.i].signos = el.dataset.v; o.dirty = true; rerenderOpinion(); },
+  // Ranking: abre o cierra los números de una persona (uno abierto a la vez).
+  rkVer: el => {
+    S.rkVer = S.rkVer === el.dataset.k ? null : el.dataset.k;
+    document.querySelectorAll('#tab-clasificacion [data-act="rkVer"]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.k === S.rkVer)));
+    document.querySelectorAll('#tab-clasificacion .rk-d').forEach(x => { x.hidden = x.dataset.det !== S.rkVer; });
+  },
   btVer: el => {
     S.btVer = S.btVer === el.dataset.k ? null : el.dataset.k;
     document.querySelectorAll('.grid.bt td.sel').forEach(x => x.classList.remove('sel'));
