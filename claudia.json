@@ -51,6 +51,56 @@
         "15": "Pleno: el Madrid en el Bernabéu necesita ganar para no descolgarse del Barça; el Osasuna aún no ha ganado fuera en liga. 2-0."
       },
       "resumen": "Jornada con varios favoritos claros (Barça, Atlético, Betis y los dos grandes de la Liga F) y unos cuantos partidos abiertos. La mayor duda es el Levante-Alavés (triple); los dobles van a Riazor y al Granada-Girona de Segunda."
+    },
+    "j17": {
+      "hecha": "2026-12-19T02:44:13+01:00",
+      "picks": {
+        "1": "1",
+        "2": "1",
+        "3": "2",
+        "4": "1",
+        "5": "1",
+        "6": "2",
+        "7": "1",
+        "8": "2",
+        "9": "1",
+        "10": "1",
+        "11": "2",
+        "12": "1",
+        "13": "1",
+        "14": "1"
+      },
+      "plenoHome": "1",
+      "plenoAway": "1",
+      "dobles": [
+        {
+          "num": 2,
+          "signos": "1X"
+        },
+        {
+          "num": 14,
+          "signos": "1X"
+        }
+      ],
+      "triple": 9,
+      "razones": {
+        "1": "El Sevilla lleva cinco jornadas sin perder y en casa es sólido; el Racing encaja mucho fuera (21 goles en 8 partidos). Pierde a Peque para el resto de la temporada y jugó 120 minutos de Copa el martes, pero sigue siendo claro favorito.",
+        "2": "Partido muy cerrado. El Valencia llega mejor (cuatro jornadas sin perder), pero todavía no ha ganado en casa esta liga, jugó Copa el miércoles y no tiene a Hugo Duro (sancionado). El Espanyol llega descansado, empata mucho y encaja poco. Me inclino por el local por muy poco: doble 1X.",
+        "3": "El Villarreal está en buena racha (cuatro victorias en cinco jornadas). Osasuna es muy fuerte en casa y apenas encaja, y los dos vienen de caer en la Copa a media semana. Ventaja visitante, con el empate muy cerca.",
+        "4": "El líder, que gana casi todo en casa, contra una Real que ha perdido cuatro de sus últimos cinco partidos de liga. Sigue sin Lamine Yamal, pero recupera a Pedri.",
+        "5": "El Málaga todavía no ha ganado y fuera solo ha sumado dos empates. El Rayo tiene bajas (Batalla, Felipe y Pedro Díaz) y llega irregular, pero en Vallecas es claro favorito.",
+        "6": "El Atlético gana casi siempre fuera (siete victorias en nueve), aunque llega con el ataque muy tocado por las lesiones. El Celta, sin Aspas ni Febas, lleva cinco jornadas sin ganar y empata mucho. Visitante, sin seguridad.",
+        "7": "El Alavés lleva cinco jornadas sin perder y es fuerte en Mendizorroza, aunque no tiene a su portero Sivera (sancionado). El Elche compite mejor fuera que en casa, pero llega sin Redondo, Buonanotte ni Lemar.",
+        "8": "El Madrid gana fuera con regularidad y descansó a los titulares en la Copa. No tiene a Huijsen, pero el Dépor tampoco tiene a Giménez (sancionado). Visitante claro.",
+        "9": "Partido muy igualado entre dos equipos de playoff. Las casas dan una ligera ventaja al Girona, pero el Burgos es de los mejores locales de Segunda (siete victorias en diez partidos en casa) y llega descansado, mientras el Girona perdió en Copa el miércoles. Me aparto un poco de las cuotas; triple.",
+        "10": "El líder solo ha encajado un gol en casa en toda la liga. El Granada no pierde fuera desde septiembre, pero llega en mala racha y sin Gumbau (sancionado).",
+        "11": "El Ceuta es colista y ha perdido seis de sus nueve partidos en casa. El Eibar viene flojo (una victoria en cinco jornadas), pero fuera rinde bien. Visitante, con el empate como segunda opción.",
+        "12": "El Sabadell no ha perdido en casa en toda la liga (tres victorias y cinco empates). Las Palmas llega muy mermada: sin Recoba (sancionado) y con varios lesionados.",
+        "13": "El Sporting lleva cinco jornadas sin ganar en liga, es flojo en casa y el jueves jugó 120 minutos de Copa en Cádiz. Aun así, el Leganés suma poco fuera (dos victorias en nueve) y también tiene bajas. Local por poco.",
+        "14": "El Tenerife empata mucho en casa y llega cansado: el jueves jugó prórroga y penaltis en Andorra. El Oviedo no tiene a dos defensas sancionados ni a Dani Calvo (lesionado). Ligera ventaja local: doble 1X.",
+        "15": "Pleno: el Athletic es fuerte en San Mamés y encaja poco; el Betis marca fuera con facilidad, pero los dos llegan con bajas en ataque. 1-1."
+      },
+      "resumen": "Jornada con varios favoritos claros (Barça, Madrid, Sevilla, Rayo y Castellón) y bastantes partidos abiertos, condicionados por la Copa de esta semana. El triple va al Burgos-Girona y los dobles al Valencia-Espanyol y al Tenerife-Oviedo, dos partidos en los que el empate es muy posible."
     }
   }
 }
