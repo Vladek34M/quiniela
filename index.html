@@ -100,6 +100,7 @@
   input:focus, select:focus, textarea:focus{outline:none;border-bottom-color:var(--maroon);}
   .field{margin-bottom:14px;}
   .row2{display:flex;gap:12px;} .row2 > *{flex:1;min-width:0;}
+  .dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
 
   /* ---------- Botones ---------- */
   .btn{font-family:var(--font-display);font-size:17px;letter-spacing:.03em;background:var(--maroon);color:var(--cream);border:none;border-radius:2px;padding:12px 20px;cursor:pointer;touch-action:manipulation;}
@@ -249,10 +250,19 @@
   .barras .b.v{background:transparent;border:1.5px dashed var(--ink-soft);border-bottom:none;}
   .barras .b em{position:absolute;left:-4px;right:-4px;top:-17px;text-align:center;font-style:normal;font-size:12px;color:var(--ink-soft);}
   .barras .b.o em{color:var(--ink);font-weight:700;}
+  .m8{display:inline-block;width:15px;height:15px;line-height:14px;border-radius:50%;background:var(--cream);border:1px solid var(--ink);color:var(--ink);font-family:var(--font-mono);font-weight:700;font-size:10.5px;text-align:center;vertical-align:1px;}
+  .barras .m8{position:absolute;left:50%;bottom:5px;margin-left:-7.5px;}
   .ejes{display:flex;gap:4px;font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);margin:4px 0 6px;}
   .ejes span{flex:1;max-width:46px;text-align:center;}
   .ley-o{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--brass-deep);margin-right:6px;}
   .total-e{font-family:var(--font-display);font-size:34px;line-height:1.1;margin:8px 0 2px;}
+  /* Premios por jornada: el total a la vista; al tocar, cuánto fue de cada cosa (2.15.0) */
+  .prem{border-bottom:1px dashed var(--line);font-family:var(--font-mono);font-size:12.5px;} .prem:last-child{border-bottom:none;}
+  .prem > summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto 12px;gap:10px;align-items:center;min-height:42px;padding:6px 4px;cursor:pointer;list-style:none;}
+  .prem > summary::-webkit-details-marker{display:none;}
+  .prem > summary::after{content:'▾';color:var(--maroon-deep);} .prem[open] > summary::after{content:'▴';}
+  .prem .q{color:var(--ink-soft);} .prem .e{font-weight:700;white-space:nowrap;}
+  .prem .d{margin:0;padding:0 4px 10px 14px;color:var(--ink-soft);} .prem .d div{display:flex;justify-content:space-between;gap:12px;padding:3px 22px 3px 0;} .prem .d b{color:var(--ink);white-space:nowrap;}
   /* ClaudIA (fuera de concurso) */
   .tbl tr.ia td{background:rgba(43,38,32,.045);color:var(--ink-soft);font-style:italic;}
   .tbl tr.ia td b{color:var(--ink);font-style:normal;}
@@ -630,7 +640,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.14.1';
+const APP_VERSION = '2.15.0';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -2330,6 +2340,29 @@ function peoresTerminadas(d) {
   });
   return peor;
 }
+// Premios. En la hoja cada fila es un premio: «aciertos» 8 = el de Los 8 (la quiniela solo paga desde 10, así que no se
+// confunden) y el resto, la quiniela. Los dos de una misma jornada son dos filas; aquí se juntan para enseñar el total.
+const eur = n => (Number(n) || 0).toFixed(2).replace('.', ',') + ' €';
+const esPremio8 = p => Number(p.aciertos) === 8;
+const acerto8 = ci => ci.totalOcho === 8 && ci.decididos8 === 8 && ci.aciertos8 === 8;
+function premiosPorJornada(premios) {
+  const grupos = [];
+  premios.forEach(p => {
+    // Los de otras temporadas van por etiqueta: solo se junta uno de quiniela con uno de Los 8, nunca dos del mismo tipo.
+    let g = grupos.find(x => p.jornadaId ? x.jid === p.jornadaId : (!x.jid && x.label === p.jornadaLabel && !x.filas.some(f => esPremio8(f) === esPremio8(p))));
+    if (!g) { g = { jid: p.jornadaId || '', label: p.jornadaLabel, filas: [], total: 0, k: p.jornadaId || 'h' + p.ts }; grupos.push(g); }
+    g.filas.push(p); g.total += Number(p.importe) || 0;
+  });
+  grupos.forEach(g => g.filas.sort((a, b) => esPremio8(a) - esPremio8(b)));
+  return grupos;
+}
+function premioGrupoHTML(g) {
+  const q = g.filas.filter(p => !esPremio8(p)), con8 = q.length < g.filas.length, j = g.jid && J(g.jid);
+  const que = [q.map(p => p.aciertos).join(' + ') + (con8 || !q.length ? '' : ' aciertos'), con8 ? (q.length ? 'los 8' : 'Los 8') : ''].filter(Boolean).join(' y ');
+  const cobro = [...new Set(g.filas.map(p => p.cobradoPor))], id = 'prem:' + g.k;
+  return `<details class="prem" data-fold="${esc(id)}" ${S.admin.open[id] ? 'open' : ''}><summary><span>${esc(g.label)}${g.jid ? '' : '<span class="hist">hist.</span>'}</span><span class="q">${esc(que)}</span><span class="e">${eur(g.total)}</span></summary>
+    <div class="d">${g.filas.map(p => `<div><span>${esPremio8(p) ? 'Los 8' : `Quiniela (${esc(p.aciertos)})`}${cobro.length > 1 ? ' · cobró ' + esc(p.cobradoPor) : ''}</span><b>${eur(p.importe)}</b></div>`).join('')}${j && !con8 && acerto8(j.combiInfo) ? '<div><span>Los 8: acertados, sin importe apuntado</span></div>' : ''}${cobro.length === 1 ? `<div><span>Cobró ${esc(cobro[0])}</span></div>` : ''}</div></details>`;
+}
 function renderClasif() {
   const root = $('#tab-clasificacion');
   if (!S.data) { root.innerHTML = S.lastError ? loadError() : skeleton(3); return; }
@@ -2359,17 +2392,16 @@ function renderClasif() {
   const enPodio = L.length >= 3 ? 3 : 0;
   const podio = enPodio ? `<div class="podio">${[1, 0, 2].map(i => { const r = L[i], p = puesto(i); return `<button type="button" class="p${p} ${r.name === S.me ? 'me' : ''}" ${abre(r)}><span class="n">${esc(r.name)}</span><span class="esc h${p}"><b>${r.aciertos}</b><small>${p}º · ${pctDe(r)}%</small><span class="fl"></span></span></button>`; }).join('')}</div>` + L.slice(0, 3).map(r => detalle(r, true)).join('') : '';
   const clasRows = podio + L.slice(enPodio).map((r, k) => `<button type="button" class="rk ${r.name === S.me ? 'me' : ''}" ${abre(r)}><span class="ps">${puesto(k + enPodio)}º</span><span class="n">${esc(r.name)}</span><span class="a">${r.aciertos}</span><span class="pc">${pctDe(r)}%</span><span class="fl"></span><span class="brr"><i style="width:${L[0].aciertos ? r.aciertos / L[0].aciertos * 100 : 0}%"></i></span></button>${detalle(r)}`).join('');
-  const eur = n => n.toFixed(2).replace('.', ',') + ' €';
   const euros = arr => arr.reduce((s, p) => s + (Number(p.importe) || 0), 0);
-  const pT = d.premios.filter(p => p.jornadaId), pH = d.premios.filter(p => !p.jornadaId);
+  const pT = d.premios.filter(p => p.jornadaId), pH = d.premios.filter(p => !p.jornadaId), gPremios = premiosPorJornada(d.premios);
   // Boleto real: resumen y una barra por jornada (las 15 últimas; todas, en la tabla plegada)
   const cerr = conCombi.filter(j => j.combiInfo.decididos === j.matches.length && j.matches.length);
   const mejorB = Math.max(0, ...cerr.map(j => j.combiInfo.aciertos)), vecesB = cerr.filter(j => j.combiInfo.aciertos === mejorB).length;
   const ult = conCombi.filter(j => j.combiInfo.decididos).slice(-15);
   const resumenBoleto = !ult.length ? '' : `${cerr.length ? `<div class="cifras"><div><b>${(cerr.reduce((x, j) => x + j.combiInfo.aciertos, 0) / cerr.length).toFixed(1).replace('.', ',')}</b>aciertos de media</div><div><b>${mejorB}</b>el mejor${vecesB > 1 ? ` (${vecesB} veces)` : ''}</div><div><b>${cerr.filter(j => j.combiInfo.plenoOk).length}</b>plenos acertados</div></div>` : ''}
-      <div class="barras">${ult.map(j => `<div class="b ${j.combiInfo.decididos < j.matches.length ? 'v' : ''} ${j.combiInfo.aciertos >= 10 ? 'o' : ''}" style="height:${j.combiInfo.aciertos / 14 * 100}%" title="${esc(j.label)}: ${j.combiInfo.aciertos} de ${j.combiInfo.decididos}"><em>${j.combiInfo.aciertos}</em></div>`).join('')}</div>
+      <div class="barras">${ult.map(j => `<div class="b ${j.combiInfo.decididos < j.matches.length ? 'v' : ''} ${premioDe[j.id] > 0 ? 'o' : ''}" style="height:${j.combiInfo.aciertos / 14 * 100}%" title="${esc(j.label)}: ${j.combiInfo.aciertos} de ${j.combiInfo.decididos}${acerto8(j.combiInfo) ? ' · acertados los 8' : ''}${premioDe[j.id] > 0 ? ' · premio ' + eur(premioDe[j.id]) : ''}"><em>${j.combiInfo.aciertos}</em>${acerto8(j.combiInfo) ? '<span class="m8">8</span>' : ''}</div>`).join('')}</div>
       <div class="ejes">${ult.map(j => `<span>${esc(String(j.numero))}</span>`).join('')}</div>
-      <p class="hint" style="margin:0 0 4px"><i class="ley-o"></i>10 o más aciertos. Abajo, el número de jornada.${ult.some(j => j.combiInfo.decididos < j.matches.length) ? ' De rayas, la que está en juego.' : ''}</p>`;
+      <p class="hint" style="margin:0 0 4px">${ult.some(j => premioDe[j.id] > 0) ? '<i class="ley-o"></i>Se cobró premio. ' : ''}${ult.some(j => acerto8(j.combiInfo)) ? '<span class="m8">8</span> Acertados los 8. ' : ''}Abajo, el número de jornada.${ult.some(j => j.combiInfo.decididos < j.matches.length) ? ' De rayas, la que está en juego.' : ''}</p>`;
   const fold = (id, title, body) => `<details class="card fold" data-fold="${id}" ${S.admin.open[id] ? 'open' : ''}><summary><h2>${title}</h2></summary><div class="fold-body">${body}</div></details>`;
   let boletoTuyo = '';
   if (bj) {
@@ -2410,7 +2442,7 @@ function renderClasif() {
     </div>
     <div class="card"><h2>Premios</h2>
       ${d.premios.length ? `<p class="total-e">${eur(euros(d.premios))}</p><p class="hint" style="margin-bottom:4px">${eur(euros(pT))} esta temporada${pH.length ? ` y ${eur(euros(pH))} de antes` : ''}.</p>
-      <details class="mini" data-fold="rkPremios" ${S.admin.open.rkPremios ? 'open' : ''}><summary>Ver ${d.premios.length === 1 ? 'el premio' : `los ${d.premios.length} premios`}</summary><table class="tbl"><thead><tr><th>Jornada</th><th class="num">Aciertos</th><th class="num">Importe</th><th>Cobró</th></tr></thead><tbody>${d.premios.map(p => `<tr><td>${esc(p.jornadaLabel)}${p.jornadaId ? '' : '<span class="hist">hist.</span>'}</td><td class="num">${esc(p.aciertos)}</td><td class="num">${eur(Number(p.importe))}</td><td>${esc(p.cobradoPor)}</td></tr>`).join('')}</tbody></table></details>` : '<p class="hint">Todavía no se ha registrado ningún premio.</p>'}
+      <details class="mini" data-fold="rkPremios" ${S.admin.open.rkPremios ? 'open' : ''}><summary>Ver ${gPremios.length === 1 ? 'el premio' : `los ${gPremios.length} premios`}</summary>${gPremios.map(premioGrupoHTML).join('')}</details>` : '<p class="hint">Todavía no se ha registrado ningún premio.</p>'}
     </div>`;
 }
 
@@ -2549,6 +2581,7 @@ function renderAdmin(opts) {
     if (!(A.comb && A.comb.dirty)) $('#adm-comb-body').innerHTML = admCombHTML();
     $('#adm-turnos-list').innerHTML = turnosListHTML();
     $('#adm-premios-list').innerHTML = premiosListHTML();
+    if (boletoParaPremio($('#pJ').value)) $('#pDet').innerHTML = premioDetHTML($('#pJ').value);
     $('#adm-hdr').textContent = `Admin · web v${APP_VERSION} · servidor v${S.data.meta.serverVersion}`;
     return;
   }
@@ -2819,20 +2852,39 @@ function turnosListHTML() {
   const t = S.data.turnos.slice().reverse();
   return t.length ? `<table class="tbl" style="margin-top:8px"><tbody>${t.map(x => `<tr><td>${esc(x.jornadaLabel)}${x.jornadaId ? '' : '<span class="hist">hist.</span>'}</td><td>${esc(x.persona)}</td><td class="num"><button class="btn ghost small danger" data-act="delTurno" data-ts="${esc(x.ts)}">Borrar</button></td></tr>`).join('')}</tbody></table>` : '<p class="empty">Aún no hay turnos.</p>';
 }
+// Lo que dice el boleto real de una jornada terminada: aciertos (15 = los 14 y el pleno) y si cayeron los 8 (null = no se sabe).
+function boletoParaPremio(jid) {
+  const j = jid && J(jid), ci = j && j.combiInfo;
+  if (!ci || !ci.tieneCombinacion || !ci.total || ci.decididos < ci.total) return null;
+  return { aciertos: ci.aciertos === 14 && ci.plenoOk ? 15 : ci.aciertos, ocho: ci.totalOcho === 8 ? ci.aciertos8 === 8 : null, bien8: ci.aciertos8 };
+}
+function premioDetHTML(jid) {
+  const b = boletoParaPremio(jid);
+  if (b) return `<p class="hint" id="pInfo">El boleto hizo <b>${b.aciertos === 15 ? 'los 14 y el pleno' : b.aciertos + ' aciertos'}</b>${b.ocho === null ? '' : b.ocho ? ' y <b>acertó los 8</b>' : ` y ${b.bien8} de los 8`}.</p>`;
+  return `${jid ? '' : `<div class="field"><label class="field-label" for="pL">Etiqueta</label><input type="text" id="pL" placeholder="J35 · temporada 24/25"></div>`}
+    <div class="field"><label class="field-label" for="pA">Aciertos de la quiniela (de 10 a 15; vacío si solo cobrasteis Los 8)</label><input type="number" id="pA" min="10" max="15" inputmode="numeric"></div>`;
+}
 function admPremiosHTML() {
-  return `<p class="hint">Ej.: J3 · 12 aciertos · 22,34 € · cobrados por Moai.</p>
-    <div class="row2"><div class="field"><label class="field-label" for="pJ">Jornada</label><select id="pJ" data-chg="pJ">${jornadaOptions(S.data.activeId, true)}</select></div>
-      <div class="field"><label class="field-label" for="pA">Aciertos</label><input type="number" id="pA" min="0" max="15" inputmode="numeric"></div></div>
-    <div class="field" id="pLabelF" style="display:${S.data.activeId ? 'none' : 'block'}"><label class="field-label" for="pL">Etiqueta</label><input type="text" id="pL" placeholder="J35 · temporada 24/25"></div>
-    <div class="row2"><div class="field"><label class="field-label" for="pI">Importe (€)</label><input type="number" id="pI" min="0" step="0.01" inputmode="decimal"></div>
-      <div class="field"><label class="field-label" for="pC">Cobrado por</label><select id="pC">${personaOptions('')}</select></div></div>
+  return `<p class="hint">Pon lo que se cobró de cada cosa. Lo que no tuvo premio, déjalo vacío.</p>
+    <div class="field"><label class="field-label" for="pJ">Jornada</label><select id="pJ" data-chg="pJ">${jornadaOptions(S.data.activeId, true)}</select></div>
+    <div id="pDet">${premioDetHTML(S.data.activeId)}</div>
+    <div class="dos"><div class="field"><label class="field-label" for="pQ">Quiniela (€)</label><input type="text" id="pQ" inputmode="decimal" autocomplete="off" placeholder="4,34"></div>
+      <div class="field"><label class="field-label" for="p8">Los 8 (€)</label><input type="text" id="p8" inputmode="decimal" autocomplete="off" placeholder="10,00"></div></div>
+    <div class="field"><label class="field-label" for="pC">Cobrado por</label><select id="pC">${personaOptions('')}</select></div>
     <div class="btn-row"><button class="btn gold" data-act="savePremio">Guardar premio</button></div>
     ${msgHTML('premios')}
     <div id="adm-premios-list">${premiosListHTML()}</div>`;
 }
 function premiosListHTML() {
-  const p = S.data.premios.slice().reverse();
-  return p.length ? `<table class="tbl" style="margin-top:8px"><tbody>${p.map(x => `<tr><td>${esc(x.jornadaLabel)}${x.jornadaId ? '' : '<span class="hist">hist.</span>'}</td><td class="num">${esc(x.aciertos)}</td><td class="num">${Number(x.importe).toFixed(2)} €</td><td>${esc(x.cobradoPor)}</td><td class="num"><button class="btn ghost small danger" data-act="delPremio" data-ts="${esc(x.ts)}">Borrar</button></td></tr>`).join('')}</tbody></table>` : '<p class="empty">Aún no hay premios.</p>';
+  const p = premiosPorJornada(S.data.premios).reverse().reduce((l, g) => l.concat(g.filas), []);
+  return p.length ? `<table class="tbl" style="margin-top:8px"><tbody>${p.map(x => `<tr><td>${esc(x.jornadaLabel)}${x.jornadaId ? '' : '<span class="hist">hist.</span>'}</td><td class="num">${esPremio8(x) ? 'Los 8' : esc(x.aciertos)}</td><td class="num">${eur(x.importe)}</td><td>${esc(x.cobradoPor)}</td><td class="num"><button class="btn ghost small danger" data-act="delPremio" data-ts="${esc(x.ts)}">Borrar</button></td></tr>`).join('')}</tbody></table>` : '<p class="empty">Aún no hay premios.</p>';
+}
+// «4,34», «4.34», «1.234,56 €» → número; vacío → 0; si no se entiende → null.
+function leeImporte(txt) {
+  let t = String(txt || '').replace(/[\s€]/g, '');
+  if (!t) return 0;
+  if (t.includes(',')) t = t.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+  return /^\d+(\.\d{1,2})?$/.test(t) ? Number(t) : null;
 }
 function admMantHTML() {
   const b = S.admin.backup;
@@ -2960,11 +3012,30 @@ const ACTIONS = {
   },
   delTurno: el => confirmTap(el, () => { adminCall('deleteTurno', { ts: el.dataset.ts }, 'turnos', 'Turno borrado.').catch(() => {}); }),
   savePremio: el => {
-    const jid = $('#pJ').value, label = ($('#pL').value || '').trim(), ac = $('#pA').value, imp = $('#pI').value, quien = $('#pC').value;
-    if (ac === '' || imp === '' || !quien) { setMsg('premios', 'Rellena aciertos, importe y quién cobró.', 'error'); return; }
-    if (!jid && !label) { setMsg('premios', 'Elige una jornada o escribe una etiqueta.', 'error'); return; }
-    const r = busy(el);
-    adminCall('savePremio', { jornadaId: jid, label, aciertos: ac, importe: imp, cobradoPor: quien }, 'premios', 'Premio guardado.').catch(() => {}).then(r);
+    const val = q => { const x = $(q); return x ? x.value.trim() : ''; };
+    const jid = val('#pJ'), label = val('#pL'), quien = val('#pC'), b = boletoParaPremio(jid), mal = t => setMsg('premios', t, 'error');
+    const imp = { q: leeImporte(val('#pQ')), o: leeImporte(val('#p8')) }, donde = jid ? shortLabel(J(jid).label) : label;
+    if (imp.q === null || imp.o === null) return mal(`No entiendo el importe de ${imp.q === null ? 'la quiniela' : 'Los 8'}. Escríbelo así: 22,34`);
+    if (!imp.q && !imp.o) return mal('Pon al menos un importe: el de la quiniela, el de Los 8 o los dos.');
+    if (!jid && !label) return mal('Elige una jornada o escribe una etiqueta.');
+    if (!quien) return mal('Falta quién cobró.');
+    const ac = b ? b.aciertos : Number(val('#pA'));
+    if (imp.q && !b && !val('#pA')) return mal('Falta cuántos aciertos hizo la quiniela.');
+    if (imp.q && !(Number.isInteger(ac) && ac >= 10 && ac <= 15)) return mal(b ? `El boleto hizo ${ac} aciertos y la quiniela solo paga desde 10. Si es el premio de Los 8, ponlo en su casilla.` : 'Los aciertos de la quiniela van de 10 a 15.');
+    if (imp.o && b && b.ocho === false) return mal(`Según el boleto guardado, en la ${donde} no se acertaron los 8. Si está mal, corrige antes el boleto real.`);
+    const ya = o => S.data.premios.find(p => (jid ? p.jornadaId === jid : !p.jornadaId && p.jornadaLabel === label) && esPremio8(p) === o);
+    const rep = (imp.q && ya(false)) || (imp.o && ya(true));
+    if (rep) return mal(`Ya hay un premio de ${esPremio8(rep) ? 'Los 8' : 'la quiniela'} apuntado en ${donde} (${eur(rep.importe)}). Si quieres cambiarlo, bórralo antes en la lista.`);
+    // Una fila por premio, una detrás de otra. Lo que ya se ha guardado se vacía del formulario: si falla la segunda, basta con volver a guardar.
+    const cola = [];
+    if (imp.q) cola.push({ campo: '#pQ', que: 'quiniela', aciertos: ac, importe: imp.q });
+    if (imp.o) cola.push({ campo: '#p8', que: 'Los 8', aciertos: 8, importe: imp.o });
+    const r = busy(el), hechos = [];
+    setMsg('premios', '', '');
+    cola.reduce((p, x) => p.then(() => adminCall('savePremio', { jornadaId: jid, label, aciertos: x.aciertos, importe: x.importe, cobradoPor: quien }, null, null)).then(() => { hechos.push(x); const c = $(x.campo); if (c) c.value = ''; }), Promise.resolve())
+      .then(() => { const t = `Premio guardado: ${cola.map(x => `${x.que} ${eur(x.importe)}`).join(' y ')}.`; setMsg('premios', t, 'success'); toast(t, 'success'); },
+        err => { mal((hechos.length ? `Guardado el de la ${hechos[0].que}, pero falta el de ${cola[hechos.length].que}: ` : 'No se ha podido guardar: ') + err.message + ' Mira la lista antes de repetir.'); if (S.admin.pw) refresh({ quiet: true }); })
+      .then(r);
   },
   delPremio: el => confirmTap(el, () => { adminCall('deletePremio', { ts: el.dataset.ts }, 'premios', 'Premio borrado.').catch(() => {}); }),
   backup: el => { const r = busy(el, 'Copiando…'); adminCall('backup', {}, 'backup', '').then(res => { S.admin.backup = res; S.admin.msgs.backup = null; const b = $('#adm-mant-body'); if (b) b.innerHTML = admMantHTML(); toast('Copia de seguridad hecha.', 'success'); }, () => {}).then(r); },
@@ -2990,7 +3061,7 @@ const CHANGES = {
   combTurno: el => { S.admin.comb.turno = el.value; S.admin.comb.dirty = true; const b = $('#adm-comb-body'); if (b) b.innerHTML = admCombHTML(); },
   editJ: el => loadEdit(el.value),
   tJ: el => { $('#tLabelF').style.display = el.value ? 'none' : 'block'; },
-  pJ: el => { $('#pLabelF').style.display = el.value ? 'none' : 'block'; }
+  pJ: el => { $('#pDet').innerHTML = premioDetHTML(el.value); }
 };
 document.addEventListener('click', e => {
   const nav = e.target.closest('.nav-btn');
