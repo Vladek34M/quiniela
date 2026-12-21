@@ -244,16 +244,18 @@
   .cifras div{font-family:var(--font-mono);font-size:11.5px;line-height:1.4;color:var(--ink-soft);padding:0 8px;border-left:1px dashed var(--line);}
   .cifras div:first-child{border-left:none;padding-left:0;}
   .cifras b{display:block;font-family:var(--font-display);font-weight:400;font-size:24px;line-height:1.15;color:var(--ink);white-space:nowrap;}
-  .barras{position:relative;display:flex;align-items:flex-end;gap:4px;height:142px;margin:20px 0 0;border-bottom:1.5px solid var(--ink);}
-  .barras .b{flex:1;max-width:46px;position:relative;z-index:1;background:#b3a590;border-radius:3px 3px 0 0;font-family:var(--font-mono);}
+  .barras{position:relative;display:flex;align-items:flex-end;height:142px;margin:20px 0 0;border-bottom:1.5px solid var(--ink);}
+  .barras .col{flex:1;min-width:0;max-width:50px;height:100%;display:flex;align-items:flex-end;padding:0 2px;border:none;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .barras .col:active .b{filter:brightness(.85);}
+  .barras .b{display:block;width:100%;position:relative;z-index:1;background:#b3a590;border-radius:3px 3px 0 0;font-family:var(--font-mono);}
   .barras .b.o{background:var(--brass-deep);} .barras .b.v.o{background:rgba(124,94,40,.25);border-color:var(--brass-deep);}
   .barras .b.v{background:transparent;border:1.5px dashed var(--ink-soft);border-bottom:none;}
   .barras .b em{position:absolute;left:-4px;right:-4px;top:-17px;text-align:center;font-style:normal;font-size:12px;color:var(--ink-soft);}
   .barras .b.o em{color:var(--ink);font-weight:700;}
   .m8{display:inline-block;width:15px;height:15px;line-height:14px;border-radius:50%;background:var(--cream);border:1px solid var(--ink);color:var(--ink);font-family:var(--font-mono);font-weight:700;font-size:10.5px;text-align:center;vertical-align:1px;}
   .barras .m8{position:absolute;left:50%;bottom:5px;margin-left:-7.5px;}
-  .ejes{display:flex;gap:4px;font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);margin:4px 0 6px;}
-  .ejes span{flex:1;max-width:46px;text-align:center;}
+  .ejes{display:flex;font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);margin:4px 0 6px;}
+  .ejes span{flex:1;min-width:0;max-width:50px;text-align:center;cursor:pointer;}
   .ley-o{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--brass-deep);margin-right:6px;}
   .total-e{font-family:var(--font-display);font-size:34px;line-height:1.1;margin:8px 0 2px;}
   /* Premios por jornada: el total a la vista; al tocar, cuánto fue de cada cosa (2.15.0) */
@@ -640,7 +642,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.15.0';
+const APP_VERSION = '2.15.1';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -2374,7 +2376,7 @@ function renderClasif() {
     const ci = j.combiInfo; let a8 = '—';
     if (ci.totalOcho === 8) a8 = ci.decididos8 < 8 ? `${ci.aciertos8}/${ci.decididos8}…` : (ci.aciertos8 === 8 ? '🏆' : `${ci.aciertos8}/8`);
     else if (ci.totalOcho > 0) a8 = `${ci.totalOcho}/8 eleg.`;
-    return `<tr><td>${esc(j.label)}</td><td class="num">${ci.aciertos}/${ci.decididos}</td><td class="num">${a8}</td><td class="num">${!ci.plenoDecidido ? '·' : (ci.plenoOk ? '✅' : '—')}</td><td class="num">${j.id in premioDe ? `<b class="ok-txt">${premioDe[j.id].toFixed(2).replace('.', ',')} €</b>` : '<span class="muted">·</span>'}</td></tr>`;
+    return `<tr><td><button type="button" class="linkbtn" style="padding:0;text-align:left" data-act="verJornada" data-k="${esc(j.id)}">${esc(j.label)}</button></td><td class="num">${ci.aciertos}/${ci.decididos}</td><td class="num">${a8}</td><td class="num">${!ci.plenoDecidido ? '·' : (ci.plenoOk ? '✅' : '—')}</td><td class="num">${j.id in premioDe ? `<b class="ok-txt">${premioDe[j.id].toFixed(2).replace('.', ',')} €</b>` : '<span class="muted">·</span>'}</td></tr>`;
   }).join('');
   const bj = boletosPorJornada(d), hayProp = !!bj, conDT = hayProp ? totalesConDT(d) : {};
   // Jornadas ganadas: las mismas que los oros del servidor (el que más acierta en una jornada terminada; si empatan, todos).
@@ -2399,9 +2401,9 @@ function renderClasif() {
   const mejorB = Math.max(0, ...cerr.map(j => j.combiInfo.aciertos)), vecesB = cerr.filter(j => j.combiInfo.aciertos === mejorB).length;
   const ult = conCombi.filter(j => j.combiInfo.decididos).slice(-15);
   const resumenBoleto = !ult.length ? '' : `${cerr.length ? `<div class="cifras"><div><b>${(cerr.reduce((x, j) => x + j.combiInfo.aciertos, 0) / cerr.length).toFixed(1).replace('.', ',')}</b>aciertos de media</div><div><b>${mejorB}</b>el mejor${vecesB > 1 ? ` (${vecesB} veces)` : ''}</div><div><b>${cerr.filter(j => j.combiInfo.plenoOk).length}</b>plenos acertados</div></div>` : ''}
-      <div class="barras">${ult.map(j => `<div class="b ${j.combiInfo.decididos < j.matches.length ? 'v' : ''} ${premioDe[j.id] > 0 ? 'o' : ''}" style="height:${j.combiInfo.aciertos / 14 * 100}%" title="${esc(j.label)}: ${j.combiInfo.aciertos} de ${j.combiInfo.decididos}${acerto8(j.combiInfo) ? ' · acertados los 8' : ''}${premioDe[j.id] > 0 ? ' · premio ' + eur(premioDe[j.id]) : ''}"><em>${j.combiInfo.aciertos}</em>${acerto8(j.combiInfo) ? '<span class="m8">8</span>' : ''}</div>`).join('')}</div>
-      <div class="ejes">${ult.map(j => `<span>${esc(String(j.numero))}</span>`).join('')}</div>
-      <p class="hint" style="margin:0 0 4px">${ult.some(j => premioDe[j.id] > 0) ? '<i class="ley-o"></i>Se cobró premio. ' : ''}${ult.some(j => acerto8(j.combiInfo)) ? '<span class="m8">8</span> Acertados los 8. ' : ''}Abajo, el número de jornada.${ult.some(j => j.combiInfo.decididos < j.matches.length) ? ' De rayas, la que está en juego.' : ''}</p>`;
+      <div class="barras">${ult.map(j => `<button type="button" class="col" data-act="verJornada" data-k="${esc(j.id)}" title="${esc(j.label)}: ${j.combiInfo.aciertos} de ${j.combiInfo.decididos}${acerto8(j.combiInfo) ? ' · acertados los 8' : ''}${premioDe[j.id] > 0 ? ' · premio ' + eur(premioDe[j.id]) : ''}" aria-label="${esc(j.label)}: ${j.combiInfo.aciertos} de ${j.combiInfo.decididos}${acerto8(j.combiInfo) ? ' · acertados los 8' : ''}${premioDe[j.id] > 0 ? ' · premio ' + eur(premioDe[j.id]) : ''}. Ver la jornada"><span class="b ${j.combiInfo.decididos < j.matches.length ? 'v' : ''} ${premioDe[j.id] > 0 ? 'o' : ''}" style="height:${j.combiInfo.aciertos / 14 * 100}%"><em>${j.combiInfo.aciertos}</em>${acerto8(j.combiInfo) ? '<span class="m8">8</span>' : ''}</span></button>`).join('')}</div>
+      <div class="ejes" aria-hidden="true">${ult.map(j => `<span data-act="verJornada" data-k="${esc(j.id)}">${esc(String(j.numero))}</span>`).join('')}</div>
+      <p class="hint" style="margin:0 0 4px">${ult.some(j => premioDe[j.id] > 0) ? '<i class="ley-o"></i>Se cobró premio. ' : ''}${ult.some(j => acerto8(j.combiInfo)) ? '<span class="m8">8</span> Acertados los 8. ' : ''}Abajo, el número de jornada. <b>Toca una</b> para ver sus resultados.${ult.some(j => j.combiInfo.decididos < j.matches.length) ? ' De rayas, la que está en juego.' : ''}</p>`;
   const fold = (id, title, body) => `<details class="card fold" data-fold="${id}" ${S.admin.open[id] ? 'open' : ''}><summary><h2>${title}</h2></summary><div class="fold-body">${body}</div></details>`;
   let boletoTuyo = '';
   if (bj) {
@@ -2961,6 +2963,8 @@ const ACTIONS = {
     if (S.btVer) setTimeout(() => det.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30);
   },
   btCerrar: () => { S.btVer = null; document.querySelectorAll('.grid.bt td.sel').forEach(x => x.classList.remove('sel')); const det = $('#btDet'); if (det) det.innerHTML = ''; },
+  // Ranking → Boleto real: tocar una jornada la abre en la pestaña Jornada.
+  verJornada: el => { if (J(el.dataset.k)) { S.jview = el.dataset.k; go('jornada'); } },
   jstep: el => { const list = S.data.jornadas; const i = list.findIndex(j => j.id === S.jview) + Number(el.dataset.d); if (list[i]) { S.jview = list[i].id; renderJornada(); } },
   logout: () => { S.admin.pw = null; store.sset(SS_PW, null); renderAdmin({ full: true }); },
   setVot: (el) => {
