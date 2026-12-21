@@ -642,7 +642,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.15.1';
+const APP_VERSION = '2.15.2';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -2350,8 +2350,9 @@ const acerto8 = ci => ci.totalOcho === 8 && ci.decididos8 === 8 && ci.aciertos8 
 function premiosPorJornada(premios) {
   const grupos = [];
   premios.forEach(p => {
-    // Los de otras temporadas van por etiqueta: solo se junta uno de quiniela con uno de Los 8, nunca dos del mismo tipo.
-    let g = grupos.find(x => p.jornadaId ? x.jid === p.jornadaId : (!x.jid && x.label === p.jornadaLabel && !x.filas.some(f => esPremio8(f) === esPremio8(p))));
+    // Los de otras temporadas pueden compartir etiqueta («25/26») sin ser de la misma jornada: solo se juntan
+    // uno de quiniela y uno de Los 8 guardados a la vez (con menos de 3 minutos de diferencia).
+    let g = grupos.find(x => p.jornadaId ? x.jid === p.jornadaId : (!x.jid && x.label === p.jornadaLabel && x.filas.length === 1 && esPremio8(x.filas[0]) !== esPremio8(p) && Math.abs(Number(x.filas[0].ts) - Number(p.ts)) < 180000));
     if (!g) { g = { jid: p.jornadaId || '', label: p.jornadaLabel, filas: [], total: 0, k: p.jornadaId || 'h' + p.ts }; grupos.push(g); }
     g.filas.push(p); g.total += Number(p.importe) || 0;
   });
@@ -3027,7 +3028,7 @@ const ACTIONS = {
     if (imp.q && !b && !val('#pA')) return mal('Falta cuántos aciertos hizo la quiniela.');
     if (imp.q && !(Number.isInteger(ac) && ac >= 10 && ac <= 15)) return mal(b ? `El boleto hizo ${ac} aciertos y la quiniela solo paga desde 10. Si es el premio de Los 8, ponlo en su casilla.` : 'Los aciertos de la quiniela van de 10 a 15.');
     if (imp.o && b && b.ocho === false) return mal(`Según el boleto guardado, en la ${donde} no se acertaron los 8. Si está mal, corrige antes el boleto real.`);
-    const ya = o => S.data.premios.find(p => (jid ? p.jornadaId === jid : !p.jornadaId && p.jornadaLabel === label) && esPremio8(p) === o);
+    const ya = o => jid && S.data.premios.find(p => p.jornadaId === jid && esPremio8(p) === o);   // con etiqueta puede haber varios
     const rep = (imp.q && ya(false)) || (imp.o && ya(true));
     if (rep) return mal(`Ya hay un premio de ${esPremio8(rep) ? 'Los 8' : 'la quiniela'} apuntado en ${donde} (${eur(rep.importe)}). Si quieres cambiarlo, bórralo antes en la lista.`);
     // Una fila por premio, una detrás de otra. Lo que ya se ha guardado se vacía del formulario: si falla la segunda, basta con volver a guardar.
