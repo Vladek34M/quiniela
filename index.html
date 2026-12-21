@@ -196,7 +196,8 @@
   .grid.bt .c-lbl small{display:block;font-family:var(--font-mono);font-size:10px;color:var(--ink-soft);white-space:nowrap;}
   .grid.bt td.bt-c{cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .grid.bt td.premio, .bt-ley.premio{background:rgba(168,130,60,.24);color:var(--brass-deep);font-weight:700;}
-  .grid.bt td.p14{background:var(--brass-deep);color:var(--cream);}
+  .grid.bt td.c-2.premio{background:linear-gradient(rgba(168,130,60,.24),rgba(168,130,60,.24)) var(--cream-2);}   /* fija: opaca, para que no se vea pasar lo de detrás */
+  .grid.bt td.p14, .grid.bt td.c-2.p14{background:var(--brass-deep);color:var(--cream);}
   .grid.bt td.mejor, .bt-ley.mejor{color:var(--green-deep);font-weight:700;text-decoration:underline;text-underline-offset:3px;}
   .grid.bt td.p14.mejor{color:var(--cream);}
   .grid.bt td.simple, .bt-ley.simple{font-style:italic;opacity:.7;}
@@ -629,7 +630,7 @@
    Funciona igual servida por Apps Script (google.script.run)
    o como página estática en GitHub Pages (fetch a la API).
    ============================================================ */
-const APP_VERSION = '2.14.0';
+const APP_VERSION = '2.14.1';
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxYRU7y1AxDqaEtZnqftuI1UK1YpJxCYb1A1tAMP6ylO7aOQmtWmYjQQ7tdoiA9X5z1/exec';
 const API_URL = window.QLT_API_URL || EXEC_URL;
 const IS_GAS = !!(window.google && google.script && google.script.run);
@@ -2032,43 +2033,28 @@ function totalesConDT(d) {
 function detalleBoletoHTML(clave) {
   const k = String(clave || ''), i = k.indexOf('|'), jid = k.slice(0, i), quien = k.slice(i + 1);
   const j = J(jid); if (!j) return '';
-  let marcas, ph, pa, titulo, sub;
+  let marcas, ph, pa, titulo, a8 = [], extra = '';
   if (quien === '__real') {
     const c = j.combinacion; if (!j.combiInfo.tieneCombinacion) return '';
-    marcas = n => (c.marcados[n] || []).slice(); ph = c.plenoHome; pa = c.plenoAway;
-    titulo = 'Boleto real'; sub = 'el que se echó' + (j.turno ? ' · lo echó ' + esc(j.turno) : '');
+    marcas = n => c.marcados[n] || []; ph = c.plenoHome; pa = c.plenoAway; a8 = (c.acierta8 || []).map(Number);
+    titulo = 'Boleto real'; extra = j.turno ? ' · lo echó ' + esc(j.turno) : '';
   } else if (quien === IA_NOMBRE) {
     const c = iaVisible(j) ? iaDe(j) : null; if (!c) return '';
-    marcas = n => marcasDe(c.picks, c, n); ph = c.plenoHome; pa = c.plenoAway;
-    titulo = '🤖 Boleto de ClaudIA'; sub = 'fuera de concurso';
+    marcas = n => marcasDe(c.picks, c, Number(n)); ph = c.plenoHome; pa = c.plenoAway;
+    titulo = '🤖 Boleto de ClaudIA'; extra = ' · fuera de concurso';
   } else {
     const e = entryOf(j, quien); if (!e) return '';
     const op = (j.opiniones || []).find(o => o.name === quien);
-    marcas = n => marcasDe(e.picks, op, n); ph = e.plenoHome; pa = e.plenoAway;
+    marcas = n => marcasDe(e.picks, op, Number(n)); ph = e.plenoHome; pa = e.plenoAway;
     titulo = 'Boleto de ' + esc(quien);
-    sub = op ? `su voto con ${op.dobles.slice().sort((a, b) => a.num - b.num).map(x => `<span class="chip">D${x.num} · ${esc(x.signos)}</span>`).join('')}${op.triple ? `<span class="chip t">T${op.triple}</span>` : ''}` : 'sin dobles ni triple: va a simple';
   }
-  let a = 0, dd = 0;
-  const filas = j.matches.map(m => {
-    const n = Number(m.num), mk = marcas(n), r = j.resultado.picks[m.num];
-    if (r) { dd++; if (mk.includes(r)) a++; }
-    const cls = !r ? '' : mk.includes(r) ? 'hit' : 'miss';   // verde acierto, rojo fallo (da igual si es simple, doble o triple)
-    const tipo = mk.length === 3 ? 'triple' : mk.length === 2 ? 'doble' : '';
-    return `<div class="ia-row ${cls}"><span class="mnum">${m.num}</span>
-      <span class="ia-t"><span class="ia-eq">${esc(shortTeam(m.home))} – ${esc(shortTeam(m.away))}</span></span>
-      <span class="ia-s"><b>${esc(mk.join('') || '-')}</b>${tipo ? `<i>${tipo}</i>` : ''}${r ? `<em>sale ${esc(r)}</em>` : ''}</span></div>`;
-  }).join('');
-  const pr = j.resultado.plenoHome && j.resultado.plenoAway ? j.resultado.plenoHome + '-' + j.resultado.plenoAway : '';
-  const pOk = plenoAcertado(j, ph, pa);
-  const plenoFila = `<div class="ia-row ${pr ? (pOk ? 'hit' : 'miss') : ''}"><span class="mnum gold">15</span>
-      <span class="ia-t"><span class="ia-eq">${esc(shortTeam(j.pleno.home))} – ${esc(shortTeam(j.pleno.away))}</span></span>
-      <span class="ia-s"><b>${esc((ph || '-') + '-' + (pa || '-'))}</b>${pr ? `<em>sale ${esc(pr)}</em>` : ''}</span></div>`;
+  const { n, ep, pOk, dob, tri, filas } = filasBoleto(j, marcas, ph, pa, a8);
+  const a = n.bien;
   return `<div class="bt-det">
-      <div class="card-head"><h3 style="margin:0">${titulo} · ${esc(shortLabel(j.label))}</h3><button class="linkbtn" data-act="btCerrar">cerrar ✕</button></div>
-      <p class="hint" style="margin:4px 0 6px">${sub}</p>
-      <div class="live-sum"><span>Aciertos <b>${a}/${dd}</b>${a >= 10 ? ' · habría premio' : ''}${a === 14 ? ' 🏆' : ''}</span><span>Pleno <b>${pr ? (pOk ? '✅' : '❌') : 'pendiente'}</b></span></div>
-      <div class="ia-list">${filas}${plenoFila}</div>
-      <p class="hint" style="margin:8px 0 0">Verde = acierto · rojo = fallo.</p>
+      <div class="card-head"><h3 style="margin:0">${titulo} · ${esc(shortLabel(j.label))}</h3><button class="linkbtn" style="font-size:12.5px" data-act="btCerrar">cerrar ✕</button></div>
+      <p class="mono muted" style="font-size:12px;margin:2px 0 8px">${dob || tri ? textoDT(dob, tri) : 'sin dobles ni triple: va a simple'}${extra}</p>
+      <div class="live-sum"><span>Aciertos <b>${a}/${n.hechos}</b>${a >= 10 && quien !== '__real' ? ' · habría premio' : ''}${a === 14 ? ' 🏆' : ''}</span>${n.vivos ? `<span class="vivo">● <b>${n.vivos}</b> en juego (${n.vivosBien}/${n.vivos})</span>` : ''}${n.faltan ? `<span class="muted"><b>${n.faltan}</b> por jugar</span>` : ''}${quien === '__real' ? `<span>Los 8 <b>${textoA8(a8, n)}</b></span>` : ''}<span>Pleno <b>${textoPleno(ep, pOk)}</b></span></div>
+      ${filas}
     </div>`;
 }
 // Tarjeta plegada de la pestaña Jornada con el voto, el boleto y los motivos de ClaudIA.
@@ -2144,7 +2130,10 @@ function loadLive(j, forzar) {
   espnParaJornada(j, { recientes: true, fresco: !!forzar, parcial }).then(r => { L.filas = r.filas; L.at = Date.now(); L.error = null; }, e => { L.error = e.message || 'error'; })
     .then(() => { L.cargando = false; updateLiveCard(j); const jj = J(j.id); if (jj) autoGuardar(jj); });
 }
-function updateLiveCard(j) { const el = $('#liveCard'); if (el && S.tab === 'jornada' && S.jview === j.id) el.innerHTML = tarjetaBoletoHTML(j); }
+function updateLiveCard(j) {
+  const el = $('#liveCard'); if (el && S.tab === 'jornada' && S.jview === j.id) el.innerHTML = tarjetaBoletoHTML(j);
+  const det = $('#btDet'); if (det && S.tab === 'clasificacion' && S.btVer && S.btVer.split('|')[0] === j.id) det.innerHTML = detalleBoletoHTML(S.btVer);
+}
 const conProrroga = f => /AET|PEN|EXTRA|SHOOT/i.test(f.detalle || '');
 function aportables(j, filas) {   // terminados en ESPN (sin prórroga) y aún sin resultado guardado
   const picks = {}; let ph = null, pa = null, n = 0;
@@ -2221,20 +2210,15 @@ function estadoPartido(j, num, f) {
   if (conProrroga(f)) { r.tipo = 'admin'; r.texto = 'Prórroga o penaltis: lo marca el admin'; return r; }
   r.tipo = 'fin'; r.signo = sig; r.texto = 'Final'; return r;
 }
-function tarjetaBoletoHTML(j) {
-  const vivo = liveAplica(j);
-  if (!j.combiInfo.tieneCombinacion) {
-    if (!vivo) return `<h2>Boleto real</h2><p class="hint" style="margin:0">Todavía no se ha registrado el boleto real de esta jornada.</p>`;
-    return liveCardHTML(j) + `<p class="hint" style="margin:8px 0 0">El boleto real aún no está registrado. Cuando se guarde, aquí se verá qué lleva y si se acierta cada partido.</p>`;
-  }
-  const c = j.combinacion, L = vivo ? LIVE[j.id] : null;
+// Las 15 filas de un boleto (el real, el de alguien o el de ClaudIA) y sus cuentas. Las usan Jornada y «Si el boleto fuera tuyo».
+function filasBoleto(j, marcasDeNum, ph, pa, a8) {
+  const L = liveAplica(j) ? LIVE[j.id] : null;
   const filaDe = {}; ((L && L.filas) || []).forEach(f => { filaDe[f.num] = f; });
-  const a8 = (c.acierta8 || []).map(Number);
   let dob = 0, tri = 0;
-  Object.keys(c.marcados).forEach(k => { const n = (c.marcados[k] || []).length; if (n === 2) dob++; if (n === 3) tri++; });
   const n = { hechos: 0, bien: 0, vivos: 0, vivosBien: 0, faltan: 0, a8hechos: 0, a8bien: 0 };
   const rows = j.matches.map(m => {
-    const num = String(m.num), e = estadoPartido(j, num, filaDe[num]), marcas = c.marcados[num] || [];
+    const num = String(m.num), e = estadoPartido(j, num, filaDe[num]), marcas = marcasDeNum(num);
+    if (marcas.length === 2) dob++; if (marcas.length === 3) tri++;
     const ok = !!e.signo && marcas.includes(e.signo), esA8 = a8.includes(Number(num));
     let cls = 'falta';
     if (e.tipo === 'fin') { cls = ok ? 'hit' : 'miss'; n.hechos++; if (ok) n.bien++; if (esA8) { n.a8hechos++; if (ok) n.a8bien++; } }
@@ -2247,19 +2231,30 @@ function tarjetaBoletoHTML(j) {
       <span class="bsc">${sc}</span><span class="bubs">${bubs}</span></div>`;
   }).join('');
   // Pleno al 15
-  const ep = estadoPartido(j, '15', filaDe['15']), sellado = c.plenoHome && c.plenoAway ? c.plenoHome + '-' + c.plenoAway : '';
+  const ep = estadoPartido(j, '15', filaDe['15']), sellado = ph && pa ? ph + '-' + pa : '';
   const pOk = !!ep.signo && ep.signo === sellado;
   const pcls = ep.tipo === 'fin' ? (pOk ? 'hit' : 'miss') : ep.tipo === 'vivo' ? 'vivo ' + (pOk ? 'hit' : 'miss') : 'falta';
   const plenoRow = `<div class="mrow brow prow ${pcls}"><span class="mnum gold">15</span>
     <span class="teams"><span>${esc(shortTeam(j.pleno.home))}</span><span class="away">${esc(shortTeam(j.pleno.away))}</span>${ep.texto ? `<small>${esc(ep.texto)}</small>` : ''}</span>
     <span class="bsc">${ep.marcador || (ep.tipo === 'fin' && !filaDe['15'] ? `(${esc(ep.signo)})` : '')}</span>
     <span class="sell"><span class="muted">sellado</span><br><b>${esc(sellado || '-')}</b></span></div>`;
+  return { n, ep, pOk, dob, tri, filas: rows + plenoRow };
+}
+const textoPleno = (ep, pOk) => ep.tipo === 'fin' ? (pOk ? '✅ acertado' : '❌ fallado') : ep.tipo === 'vivo' ? `● ahora ${esc(ep.signo)} (${pOk ? 'iría bien' : 'iría mal'})` : 'pendiente';
+const textoA8 = (a8, n) => a8.length !== 8 ? `${a8.length}/8 elegidos` : n.a8hechos === 8 ? (n.a8bien === 8 ? '🏆 ¡Ganado!' : `${n.a8bien}/8`) : `${n.a8bien}/${n.a8hechos}${n.a8bien < n.a8hechos ? ' ❌ ya fallado' : ''}`;
+const textoDT = (dob, tri) => `${dob} doble${dob === 1 ? '' : 's'} · ${tri} triple${tri === 1 ? '' : 's'}`;
+function tarjetaBoletoHTML(j) {
+  const vivo = liveAplica(j);
+  if (!j.combiInfo.tieneCombinacion) {
+    if (!vivo) return `<h2>Boleto real</h2><p class="hint" style="margin:0">Todavía no se ha registrado el boleto real de esta jornada.</p>`;
+    return liveCardHTML(j) + `<p class="hint" style="margin:8px 0 0">El boleto real aún no está registrado. Cuando se guarde, aquí se verá qué lleva y si se acierta cada partido.</p>`;
+  }
+  const c = j.combinacion, L = vivo ? LIVE[j.id] : null;
+  const a8 = (c.acierta8 || []).map(Number);
+  const { n, ep, pOk, dob, tri, filas } = filasBoleto(j, num => c.marcados[num] || [], c.plenoHome, c.plenoAway, a8);
   // Resumen
-  let ta8;
-  if (a8.length !== 8) ta8 = `${a8.length}/8 elegidos`;
-  else if (n.a8hechos === 8) ta8 = n.a8bien === 8 ? '🏆 ¡Ganado!' : `${n.a8bien}/8`;
-  else ta8 = `${n.a8bien}/${n.a8hechos}${n.a8bien < n.a8hechos ? ' ❌ ya fallado' : ''}`;
-  const tPleno = ep.tipo === 'fin' ? (pOk ? '✅ acertado' : '❌ fallado') : ep.tipo === 'vivo' ? `● ahora ${esc(ep.signo)} (${pOk ? 'iría bien' : 'iría mal'})` : 'pendiente';
+  const ta8 = textoA8(a8, n);
+  const tPleno = textoPleno(ep, pOk);
   const espn = vivo ? ` · ESPN${L && L.at ? ' ' + esc(relTime(L.at)) : ''} <button class="linkbtn" data-act="liveRefresh" aria-label="Actualizar marcadores">↻</button>` : '';
   let h = `<h2>Boleto real${vivo ? ' <span class="muted" style="font-size:.7em">en directo</span>' : ''}</h2>
     <p class="mono muted" style="font-size:12px;margin:0 0 8px">${dob} doble${dob === 1 ? '' : 's'} · ${tri} triple${tri === 1 ? '' : 's'}${j.turno ? ' · lo echó ' + esc(j.turno) : ''}${espn}</p>
@@ -2268,7 +2263,7 @@ function tarjetaBoletoHTML(j) {
   if (vivo && L && L.cargando && !L.filas) h += `<p class="hint" style="margin:0 0 6px">Buscando marcadores…</p>`;
   if (vivo && L && !L.cargando && !L.filas && L.error) h += `<p class="hint" style="margin:0 0 6px">No se han podido cargar los marcadores (${esc(L.error)}). Toca ↻ para reintentar.</p>`;
   h += `<details class="mini" style="margin-top:-4px"><summary>¿Cómo se lee?</summary><p class="hint" style="margin:0 0 6px">Verde = acertado · rojo = fallado · más clarito y con borde de rayas, en juego (provisional) · gris, por jugar.<br>Casillas negras = lo que lleva el boleto; el recuadro marca el signo que sale. Números dorados = los 8 elegidos (Acierta8).</p></details>`;
-  h += rows + plenoRow;
+  h += filas;
   if (L && L.errorGuardar) h += `<p class="hint" style="margin:8px 0 0">No se han podido guardar los terminados (${esc(L.errorGuardar)}); se reintentará solo.</p>`;
   return h;
 }
@@ -2387,16 +2382,16 @@ function renderClasif() {
     };
     const filas = bj.filas.map(f => {
       const j = f.j, enJuego = j.estado.decididos < j.matches.length;
-      return `<tr><td class="c-lbl"><b>${esc(shortLabel(j.label))}</b><small>${enJuego ? `${j.estado.decididos} de ${j.matches.length}` : 'terminada'}</small></td>`
+      return `<tr><td class="c-lbl"><b>${esc(shortLabel(j.label))}</b>${enJuego ? `<small>${j.estado.decididos} de ${j.matches.length}</small>` : ''}</td>`
         + (f.real ? celda(f.real, null, j.id + '|__real', 'c-2') : `<td class="c-2"><span class="muted">·</span></td>`)
         + gente.map(n => celda(f.celdas[n], f.real, j.id + '|' + n, n === S.me ? 'me' : '')).join('')
         + (conIA ? celda(f.ia, f.real, j.id + '|' + IA_NOMBRE, 'ia') : '') + '</tr>';
     }).join('');
     boletoTuyo = fold('boletoTuyo', 'Si el boleto fuera tuyo', `
-      <p class="hint">Cuántos aciertos habría tenido el boleto, jornada a jornada, si se hubiera echado el de cada uno: su voto con sus 2 dobles y su triple. Desde la ${esc(bj.desde.label)}, la primera con propuestas. Solo informativo.</p>
+      <p class="hint">Aciertos de cada jornada si se hubiera echado el boleto de cada uno, con sus dobles y su triple. Toca una casilla para ver ese boleto.</p>
       <div class="grid-wrap"><table class="grid bt"><thead><tr><th class="c-lbl">Jornada</th><th class="c-2">Real</th>${gente.map(n => `<th class="${n === S.me ? 'me' : ''}">${esc(n)}</th>`).join('')}${conIA ? '<th class="ia">🤖 ClaudIA</th>' : ''}</tr></thead><tbody>${filas}</tbody></table></div>
-      <p class="hint" style="margin:8px 0 0"><span class="bt-ley premio">12</span> 10 o más: habría premio · 🏆 los 14 (⭐ y además el pleno) · <span class="bt-ley mejor">12</span> mejor que el boleto real · <span class="bt-ley simple">9</span> sin propuesta (a simple) · <span class="muted">·</span> no votó. <b>Toca una casilla</b> para ver ese boleto.</p>
-      <div id="btDet">${S.btVer ? detalleBoletoHTML(S.btVer) : ''}</div>`);
+      <div id="btDet">${S.btVer ? detalleBoletoHTML(S.btVer) : ''}</div>
+      <details class="mini" data-fold="rkBt" ${S.admin.open.rkBt ? 'open' : ''}><summary>¿Cómo se lee?</summary><p class="hint" style="margin:4px 0 0"><b>En el cuadro:</b> <span class="bt-ley premio">12</span> 10 o más, habría premio · 🏆 los 14 (⭐ y además el pleno) · <span class="bt-ley mejor">12</span> mejor que el boleto real · <span class="bt-ley simple">9</span> sin dobles ni triple · <span class="muted">·</span> no votó.<br><b>En el boleto:</b> verde, acertado; rojo, fallado; gris, por jugar. Casillas negras, lo que lleva; el recuadro marca el signo que sale. En el boleto real, números dorados, los 8 de Acierta8.<br>Desde la ${esc(bj.desde.label)}, la primera con propuestas. Solo informativo.</p></details>`);
   }
   cargarClaudIA();
   root.innerHTML = `
@@ -2910,6 +2905,7 @@ const ACTIONS = {
     if (S.btVer) el.classList.add('sel');
     const det = $('#btDet'); if (!det) return;
     det.innerHTML = S.btVer ? detalleBoletoHTML(S.btVer) : '';
+    const jb = S.btVer && J(S.btVer.split('|')[0]); if (jb && liveAplica(jb)) loadLive(jb);
     if (S.btVer) setTimeout(() => det.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30);
   },
   btCerrar: () => { S.btVer = null; document.querySelectorAll('.grid.bt td.sel').forEach(x => x.classList.remove('sel')); const det = $('#btDet'); if (det) det.innerHTML = ''; },
